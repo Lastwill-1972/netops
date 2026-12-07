@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工单管理 · 电力通信网运维</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* 页面级只排位置，材质一律来自 tokens.css */
+  .rail .lg-in{display:flex; flex-direction:column; height:100%}
+  .topbar .lg-in{flex:1; display:flex; align-items:center; gap:14px; min-width:0}
+  .content{overflow:hidden}
+  .page-head .col{gap:5px}
+  .kpi .lg-in{display:flex; flex-direction:column; gap:6px}
+  .kpi .v small{font-size:12.5px; font-weight:500; color:var(--ink3); margin-left:5px; letter-spacing:0}
+  .panel{display:flex; flex-direction:column; flex:1; min-height:0}
+  .panel > .lg-in{display:flex; flex-direction:column; flex:1; min-height:0}
+  .panel-head{padding:13px 18px 10px}
+  .panel-head .ttl{display:flex; flex-direction:column; gap:3px}
+  .panel-head .aside{margin-left:auto; display:flex; align-items:center; gap:10px}
+  .panel-body{flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column}
+  .panel-body .tbl{flex:0 0 auto}
+  .fnote{margin-top:auto; padding:10px 14px 4px; font-size:11.5px; color:var(--ink3); line-height:1.5}
+  .tbl .btn{height:28px; padding:0 12px; font-size:12.5px}
+  .tbl .btn + .btn{margin-left:4px}
+  .tbl .dev small{margin-left:5px; font-size:11.5px}
+  .tbl .num2{font-size:12.5px}
+  .panel-foot .pager a{height:28px; min-width:28px}
+</style>
+</head>
+<body class="pearl">
+<div class="shell">
+
+  <aside class="lg rail">
+    <div class="lg-glow glow--blue" style="left:-96px; top:-70px"></div>
+    <div class="lg-glow glow--violet" style="right:-120px; bottom:30px"></div>
+    <div class="lg-in">
+      <div class="brand"><i></i><span>电力通信网运维</span></div>
+      <nav>
+        <a href="home.html">工作台</a>
+        <a href="alarms.html">告警监控</a>
+        <a class="on" href="orders.html" aria-current="page">工单管理</a>
+        <a href="sites.html">站点与设备</a>
+        <a href="reports.html">统计报表</a>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">规程问答</span>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">系统管理</span>
+      </nav>
+      <div class="foot">v0.2 · 内网部署<br>调度二席 · 10.28.30.11</div>
+    </div>
+  </aside>
+
+  <div class="main">
+
+    <header class="lg topbar">
+      <div class="lg-glow glow--pink" style="right:150px; top:-130px; width:260px; height:260px"></div>
+      <div class="lg-in">
+        <div class="search"><span>搜索工单号、设备编码或处理人</span></div>
+        <span class="ink3 num">2026-11-24 周二 · 23:06</span>
+        <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <div class="page-head">
+        <div class="col">
+          <div class="h1">工单管理</div>
+          <div class="sub">本班在办工单 · 时限按告警级别计时，超时自动升级</div>
+        </div>
+        <div class="meta">本轮同步 23:06:18 · 派单组 3 个<br>平均首次响应 6 分 · 回退 0 张</div>
+      </div>
+
+      <div class="g3">
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--blue" style="left:-70px; top:-80px"></div>
+          <div class="lg-in"><div class="k">未关闭工单</div><div class="v num">11<small>张</small></div><div class="d">较昨日 -2 张 · 转单率 8.6%</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--pink" style="right:-80px; top:-70px"></div>
+          <div class="lg-in"><div class="k">已超时</div><div class="v num">1<small>张</small></div><div class="d">双流路由器 RT-001 · 已升级</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--mint" style="right:-70px; bottom:-90px"></div>
+          <div class="lg-in"><div class="k">今日新建</div><div class="v num">7<small>张</small></div><div class="d">平均处理 1.4 小时</div></div>
+        </div>
+      </div>
+
+      <section class="lg panel">
+        <div class="lg-glow glow--mint" style="right:-140px; bottom:-230px; width:300px; height:300px"></div>
+        <div class="lg-glow glow--blue" style="left:-170px; top:70px; width:290px; height:290px"></div>
+        <div class="lg-in">
+          <div class="panel-head">
+            <div class="ttl">
+              <div class="h2">在办工单</div>
+              <div class="sub">超时与待验收置顶，其余按剩余时限升序</div>
+            </div>
+            <div class="aside">
+              <span class="ink3 num">同步于 23:06:18</span>
+              <button class="btn">导出</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <table class="tbl">
+              <colgroup>
+                <col style="width:16%"><col style="width:14%"><col style="width:20%"><col style="width:9%">
+                <col style="width:9%"><col style="width:13%"><col style="width:19%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>工单号</th><th>来源告警</th><th>设备</th><th>处理人</th>
+                  <th>状态</th><th>时限</th><th class="right">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num strong">WO2026112422501</td>
+                  <td class="num">AL202611240012</td>
+                  <td class="dev"><span class="strong">龙泉传输设备</span><small>SDH-001</small></td>
+                  <td class="strong">张岚</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num num2">剩余 1.2 小时</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112422512</td>
+                  <td class="num">AL202611240011</td>
+                  <td class="dev"><span class="strong">双流传输设备</span><small>SDH-002</small></td>
+                  <td class="strong">李承宇</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num num2">剩余 48 分</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112422318</td>
+                  <td class="num">AL202611240010</td>
+                  <td class="dev"><span class="strong">机房通信电源</span><small>PWR-001</small></td>
+                  <td class="strong">陈立</td>
+                  <td><span class="tag">待验收</span></td>
+                  <td class="num num2">剩余 1.6 小时</td>
+                  <td class="right"><button class="btn">查看</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112422147</td>
+                  <td class="num">AL202611240009</td>
+                  <td class="dev"><span class="strong">龙泉交换机</span><small>SW-001</small></td>
+                  <td class="strong">周敏</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num num2">剩余 2.1 小时</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112421584</td>
+                  <td class="num">AL202611240008</td>
+                  <td class="dev"><span class="strong">机房光线路终端</span><small>OLT-001</small></td>
+                  <td class="strong">何嘉</td>
+                  <td><span class="tag">待验收</span></td>
+                  <td class="num num2">剩余 1.1 小时</td>
+                  <td class="right"><button class="btn">查看</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112421402</td>
+                  <td class="num">AL202611240007</td>
+                  <td class="dev"><span class="strong">双流路由器</span><small>RT-001</small></td>
+                  <td class="strong">王铮</td>
+                  <td><span class="tag crit">已超时</span></td>
+                  <td class="num strong">超时 41 分</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112420133</td>
+                  <td class="num">AL202611240006</td>
+                  <td class="dev"><span class="strong">龙泉传输设备</span><small>SDH-001</small></td>
+                  <td class="strong">赵启明</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num num2">剩余 3.3 小时</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">WO2026112418231</td>
+                  <td class="num">AL202611240004</td>
+                  <td class="dev"><span class="strong">双流传输设备</span><small>SDH-002</small></td>
+                  <td class="strong">吴晓</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num num2">剩余 1.9 小时</td>
+                  <td class="right"><button class="btn">查看</button><button class="btn btn--primary">催办</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="fnote">时限口径：紧急 1 小时、重要 2 小时、次要 4 小时，自派单时刻起算；超时工单自动升级并抄送值长。</div>
+          </div>
+          <div class="panel-foot">
+            <span class="num">共 11 张未关闭 · 本页 8 张</span>
+            <div class="pager">
+              <a href="#">上一页</a>
+              <a class="on" href="#" aria-current="page">1</a>
+              <a href="#">2</a>
+              <a href="#">下一页</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <localRepository>D:\Paper\netops\backend\ops\.m2repo</localRepository>
+  <offline>false</offline>
+</settings>

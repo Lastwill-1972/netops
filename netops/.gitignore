@@ -1,0 +1,17 @@
+# 依赖与构建产物
+target/
+node_modules/
+dist/
+*.log
+
+# 本地配置：数据库口令不进仓库
+application-local.yml
+.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 运行时上传的附件
+uploads/

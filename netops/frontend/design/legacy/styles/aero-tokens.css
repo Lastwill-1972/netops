@@ -1,0 +1,183 @@
+/* ============================================================
+   Frutiger Aero · 共用 token 与组件层
+   供 aero-home / aero-alarm / aero-login 三页引用。
+   规则来源：天空蓝渐变、半透明白玻璃、上半天光高光、极光球、
+   胶囊按钮、果冻回弹、发光双阴影、天蓝焦点环。
+   ============================================================ */
+
+:root{
+  --sky-300:#7dd3fc; --sky-400:#38bdf8; --sky-500:#0ea5e9; --sky-600:#0284c7;
+  --ink:#0c4a6e;
+  --ink-2:rgba(7,89,133,.88);
+  --ink-3:rgba(7,89,133,.62);
+  --glass-30:rgba(255,255,255,.30);
+  --glass-40:rgba(255,255,255,.40);
+  --glass-55:rgba(255,255,255,.55);
+  --glass-70:rgba(255,255,255,.70);
+  --edge:rgba(255,255,255,.50);
+  --edge-strong:rgba(255,255,255,.70);
+  --r-3xl:26px; --r-2xl:18px; --r-full:9999px;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --shadow-rest:0 16px 38px -20px rgba(1,78,116,.72), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -30px 50px -40px rgba(2,97,143,.42);
+  --shadow-hover:0 16px 48px -16px rgba(1,78,116,.62), 0 0 40px rgba(125,211,252,.35), inset 0 1px 0 rgba(255,255,255,.95);
+  --font:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  --font-display:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body.aero-page{
+  min-height:100vh;
+  font:13px/1.6 var(--font);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  background:linear-gradient(158deg,var(--sky-400) 0%,var(--sky-500) 44%,var(--sky-600) 100%) fixed;
+}
+body.aero-page::before,body.aero-page::after{content:"";position:fixed;border-radius:var(--r-full);filter:blur(96px);pointer-events:none;z-index:0}
+body.aero-page::before{width:520px;height:520px;top:-160px;right:-120px;background:rgba(74,222,128,.28)}
+body.aero-page::after{width:640px;height:640px;bottom:-260px;left:-180px;background:rgba(224,242,254,.55)}
+
+.aero-glass{
+  position:relative;
+  background:linear-gradient(165deg,rgba(255,255,255,.56) 0%,rgba(255,255,255,.22) 52%,rgba(255,255,255,.34) 100%);
+  -webkit-backdrop-filter:blur(26px) saturate(165%);
+  backdrop-filter:blur(26px) saturate(165%);
+  border:1px solid rgba(255,255,255,.62);
+  border-radius:var(--r-3xl);
+  box-shadow:var(--shadow-rest);
+  overflow:hidden;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .aero-glass{background:rgba(240,249,255,.90)}
+}
+
+.aero-gloss{
+  position:absolute;left:0;right:0;top:0;height:50%;
+  border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.26) 56%,rgba(255,255,255,0) 100%);
+  pointer-events:none;z-index:0;
+  transition:background .5s var(--ease-out);
+}
+
+.aero-orb{
+  position:absolute;width:160px;height:160px;border-radius:var(--r-full);
+  filter:blur(72px);pointer-events:none;z-index:0;
+  transition:transform .5s var(--ease-out),background .5s var(--ease-out);
+}
+.aero-orb--green{top:-64px;right:-64px;background:rgba(74,222,128,.34)}
+.aero-orb--sky{bottom:-64px;left:-64px;background:rgba(56,189,248,.30)}
+
+.aero-layer{position:relative;z-index:1}
+
+.aero-card{transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out)}
+.aero-card:hover{transform:translateY(-8px) scale(1.02);box-shadow:var(--shadow-hover)}
+.aero-card:hover .aero-orb{transform:scale(1.5)}
+.aero-card:hover .aero-orb--green{background:rgba(134,239,172,.30)}
+.aero-card:hover .aero-orb--sky{background:rgba(125,211,252,.30)}
+.aero-card:hover .aero-gloss{background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.34) 56%,rgba(255,255,255,.06) 100%)}
+
+/* 大面板：几何仍是 h-1/2，但高光收在顶部一条带内，
+   否则 600px 高的表格会被"上亮下暗"劈成两半，行斑马纹也失真 */
+.aero-panel > .aero-gloss{background:linear-gradient(180deg,rgba(255,255,255,.80) 0%,rgba(255,255,255,.34) 14%,rgba(255,255,255,.08) 26%,rgba(255,255,255,0) 40%)}
+.aero-panel:hover > .aero-gloss{background:linear-gradient(180deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.42) 14%,rgba(255,255,255,.12) 26%,rgba(255,255,255,.02) 40%)}
+.aero-panel:hover .aero-orb{transform:scale(1.5)}
+.aero-panel:hover .aero-orb--green{background:rgba(134,239,172,.30)}
+.aero-panel:hover .aero-orb--sky{background:rgba(125,211,252,.30)}
+
+.btn-aero{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:40px;padding:0 22px;border-radius:var(--r-full);overflow:hidden;
+  border:1px solid var(--edge-strong);cursor:pointer;
+  background:linear-gradient(180deg,var(--glass-70),var(--glass-30));
+  color:var(--ink);font:600 13px/1 var(--font);letter-spacing:.02em;white-space:nowrap;
+  box-shadow:0 4px 12px -6px rgba(2,132,199,.45), inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .2s ease-out,box-shadow .2s ease-out,background .2s ease-out;
+}
+.btn-aero:hover{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.45))}
+.btn-aero:hover .aero-gloss{background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.34) 56%,rgba(255,255,255,.06) 100%)}
+.btn-aero:active{transform:scale(.95) translateY(0);box-shadow:0 2px 5px -2px rgba(2,132,199,.50), inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-aero--primary{
+  color:#fff;border-color:rgba(255,255,255,.55);
+  background:linear-gradient(180deg,#4fc3f7 0%,#0ea5e9 52%,#0284c7 100%);
+  text-shadow:0 1px 2px rgba(3,58,84,.45);
+  box-shadow:0 4px 14px -6px rgba(2,132,199,.70), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.btn-aero--primary:hover{
+  box-shadow:0 8px 20px rgba(2,132,199,.60),0 0 30px rgba(125,211,252,.30), inset 0 1px 0 rgba(255,255,255,.85);
+}
+.btn-aero--primary:active{box-shadow:0 2px 5px rgba(2,132,199,.55), inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-aero[disabled]{opacity:.55;cursor:not-allowed}
+
+.btn-aero:focus-visible,.chip:focus-visible,.aero-rail a:focus-visible,.pg button:focus-visible,
+.icon-aero:focus-visible,.aero-input:focus-visible,.aero-select:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500)}
+
+.aero-bar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+  height:64px;padding:0 22px;border-radius:0 0 var(--r-3xl) var(--r-3xl);
+  background:linear-gradient(180deg,rgba(255,255,255,.44),rgba(255,255,255,.22));
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+  border-bottom:1px solid var(--edge-strong);
+  box-shadow:0 10px 30px -22px rgba(2,132,199,.9), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.aero-brand{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--font-display);color:#fff;text-shadow:0 1px 3px rgba(2,58,84,.45);white-space:nowrap}
+.aero-mark{display:inline-flex;gap:3px}
+.aero-mark i{width:8px;height:8px;border-radius:3px;display:block;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 2px rgba(2,58,84,.35)}
+.aero-search{display:flex;align-items:center;gap:8px;height:38px;width:340px;padding:0 16px;border-radius:var(--r-full);background:rgba(255,255,255,.55);border:1px solid var(--edge-strong);box-shadow:inset 0 1px 3px rgba(2,132,199,.12),0 1px 0 rgba(255,255,255,.7);color:var(--ink-2)}
+.aero-search input{border:0;outline:0;background:transparent;font:inherit;color:var(--ink);width:100%}
+.aero-search input::placeholder{color:var(--ink-3)}
+.grow{flex:1}
+.who{font-size:12.5px;color:#fff;text-shadow:0 1px 2px rgba(2,58,84,.45)}
+.aero-avatar{width:36px;height:36px;border-radius:var(--r-full);display:grid;place-items:center;color:#fff;font-size:13px;background:linear-gradient(180deg,#7dd3fc,#0284c7);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 12px -6px rgba(2,132,199,.8)}
+.icon-aero{position:relative;width:38px;height:38px;border-radius:var(--r-full);display:grid;place-items:center;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;transition:background .2s ease-out,box-shadow .2s ease-out}
+.icon-aero:hover{background:rgba(255,255,255,.55);border-color:var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+
+.aero-shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.aero-body{flex:1;display:flex;gap:20px;width:100%;max-width:1440px;margin:0 auto;padding:22px}
+.aero-rail{flex:0 0 224px;width:224px;padding:10px;align-self:flex-start}
+.aero-rail a{position:relative;z-index:1;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;margin-bottom:2px;border-radius:var(--r-full);color:#075985;text-decoration:none;font-size:13.5px;transition:background .2s ease-out,box-shadow .2s ease-out}
+.aero-rail a:hover{background:rgba(255,255,255,.60)}
+.aero-rail a.on{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62));font-weight:600;box-shadow:inset 0 1px 0 #fff,0 6px 16px -8px rgba(2,132,199,.75)}
+.aero-rail a.on:focus-visible{box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500),inset 0 1px 0 #fff,0 6px 16px -8px rgba(2,132,199,.75)}
+.aero-rail .sec{position:relative;z-index:1;padding:14px 14px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.aero-main{flex:1;min-width:0}
+
+.aero-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.aero-table th{height:44px;padding:0 12px;text-align:left;font-size:12px;font-weight:600;color:var(--ink-2);background:rgba(255,255,255,.18);border-bottom:1px solid var(--edge-strong);white-space:nowrap}
+.aero-table td{height:50px;padding:0 12px;font-size:13px;color:var(--ink);border-bottom:1px solid rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aero-table tbody tr{transition:background .2s ease-out}
+.aero-table tbody tr:hover td{background:rgba(255,255,255,.55)}
+.aero-table tbody tr.is-sel td{background:rgba(255,255,255,.75)}
+.aero-table tbody tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+.lv{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.lv i{width:9px;height:9px;border-radius:var(--r-full);display:block;box-shadow:0 0 0 3px rgba(255,255,255,.60)}
+.lv--crit{color:#b3261e}.lv--crit i{background:#d9534f}
+.lv--major{color:#8a5300}.lv--major i{background:#d18b28}
+.lv--minor{color:#6f6410}.lv--minor i{background:#c2b13a}
+.lv--info{color:#456070}.lv--info i{background:#94a7b4}
+.pill{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 12px;border-radius:var(--r-full);font-size:12px;color:var(--ink);background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 3px 8px -5px rgba(2,132,199,.6)}
+.pill b{width:7px;height:7px;border-radius:var(--r-full);display:block}
+.pill--pending b{background:#e0912a}.pill--proc b{background:#0ea5e9}.pill--accept b{background:#10b981}.pill--closed b{background:#9fb2bf}
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 18px;border-radius:var(--r-full);overflow:hidden;cursor:pointer;font:600 12.5px/1 var(--font);color:#075985;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px -8px rgba(2,132,199,.6);transition:transform .2s ease-out,box-shadow .2s ease-out,background .2s ease-out}
+.chip:hover{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5))}
+.chip:active{transform:scale(.95);box-shadow:0 2px 5px -2px rgba(2,132,199,.5), inset 0 1px 0 rgba(255,255,255,.6)}
+.chip.on{color:#fff;background:linear-gradient(180deg,#4fc3f7,#0284c7);border-color:rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(3,58,84,.4);box-shadow:0 6px 16px -8px rgba(2,132,199,.85), inset 0 1px 0 rgba(255,255,255,.7)}
+
+.aero-input{width:100%;height:44px;padding:0 18px;border-radius:var(--r-2xl);font:inherit;color:var(--ink);background:rgba(255,255,255,.70);border:1px solid var(--edge-strong);box-shadow:inset 0 2px 4px rgba(2,132,199,.14),0 1px 0 rgba(255,255,255,.8);transition:background .2s ease-out,box-shadow .2s ease-out}
+.aero-input::placeholder{color:var(--ink-3)}
+.aero-input:hover{background:rgba(255,255,255,.82)}
+.aero-select{height:38px;padding:0 18px;border-radius:var(--r-full);font:inherit;font-size:12.5px;color:#075985;background:rgba(255,255,255,.62);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);cursor:pointer}
+
+.pg{display:flex;gap:6px;margin-left:auto}
+.pg button{min-width:34px;height:34px;padding:0 10px;border-radius:var(--r-full);border:1px solid transparent;background:transparent;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .2s ease-out,box-shadow .2s ease-out}
+.pg button:hover{background:rgba(255,255,255,.60);border-color:var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.pg button.on{color:#fff;background:linear-gradient(180deg,#4fc3f7,#0284c7);border-color:rgba(255,255,255,.55);box-shadow:0 4px 12px -6px rgba(2,132,199,.8), inset 0 1px 0 rgba(255,255,255,.6)}
+
+.h1-aero{font:600 30px/1.2 var(--font-display);letter-spacing:-.01em;color:#fff;text-shadow:0 2px 10px rgba(2,88,124,.35)}
+.sub-aero{font-size:12.5px;color:#fff;opacity:.92;text-shadow:0 1px 3px rgba(2,88,124,.4)}
+.t-ink{color:var(--ink)}.t-ink2{color:var(--ink-2)}.t-white{color:#fff}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.55);border:3px solid transparent;background-clip:content-box;border-radius:var(--r-full)}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.8);background-clip:content-box}
+::-webkit-scrollbar-track{background:rgba(2,132,199,.12)}

@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+.venv/
+__pycache__/
+*.pyc
+
+# 包管理器缓存（本机把缓存放在项目里）
+.npmcache/
+.m2repo/
+.uvcache/
+
+# 运行期产物与临时文件
+.tmp/
+.run/
+_bak_1127/
+*.log
+
+# 密钥：绝不入库（opsllm/.env 里有真实 API key）
+.env
+.env.*
+!/.env.example
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

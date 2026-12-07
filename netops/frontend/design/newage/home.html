@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作台 · 电力通信网运维</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .shell{gap:16px}
+  .rail .lg-in{display:flex;flex-direction:column;height:100%}
+  .rail nav{margin-top:12px}
+  .rail a{gap:11px}
+  .rail a svg{flex:0 0 16px;opacity:.66}
+  .rail a.on svg{opacity:1;color:var(--blue-deep)}
+  .rail .sec{margin:20px 12px 8px}
+  .duty{padding:0 12px;line-height:1.5}
+  .duty b{display:block;font-size:13px;font-weight:600;color:var(--ink)}
+  .duty span{display:block;font-size:11.5px;color:var(--ink3)}
+  .rail .foot{padding:12px;border-top:1px solid rgba(255,255,255,.07)}
+
+  .topbar .lg-in{display:flex;align-items:center;gap:14px;width:100%;height:100%}
+  .topbar .search{flex:1;max-width:400px}
+  .topbar .stamp{margin-left:auto}
+  .topbar .who{margin-left:16px}
+  .stamp{font-size:12px;color:var(--ink3);text-align:right;line-height:1.5;white-space:nowrap}
+  .stamp b{display:block;font-size:12.5px;font-weight:600;color:var(--ink2)}
+
+  .page-head{align-items:flex-end}
+  .page-head .sub b{color:var(--crit);font-weight:600}
+  .page-head .meta{line-height:1.5}
+
+  .kpi>.lg-in{display:flex;flex-direction:column;gap:8px;height:100%}
+  .kpi .u{font-size:13px;font-weight:500;color:var(--ink3);margin-left:5px;letter-spacing:0}
+  .kpi .dot{margin-left:auto}
+  .kpi .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .quick{display:block;padding:15px 16px;text-decoration:none;color:inherit}
+  .quick .lg-in{display:flex;align-items:center;gap:12px}
+  .qi{width:38px;height:38px;flex:0 0 38px;border-radius:13px;display:grid;place-items:center;color:var(--blue-ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .qb{min-width:0}
+  .qt{display:block;font-size:13.5px;font-weight:600;line-height:1.4}
+  .qd{display:block;font-size:11.5px;color:var(--ink3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .wide{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  .panel .lg-in{display:flex;flex-direction:column;height:100%}
+  .panel-head .h2{margin-right:0}
+  .more{margin-left:auto;font-size:12px;font-weight:500;color:var(--blue-deep);text-decoration:none;white-space:nowrap}
+  .more:hover{text-decoration:underline}
+  .panel .tbl th,.panel .tbl td{padding:0 10px}
+  .code{color:var(--ink3);font-size:12px;margin-left:6px}
+  .panel-foot span+span{margin-left:auto}
+
+  .todo{list-style:none;display:flex;flex-direction:column;flex:1;padding:0 6px 6px;min-height:0}
+  .todo li{display:flex;flex:1;min-height:0}
+  .todo-item{display:flex;align-items:center;gap:11px;flex:1;padding:0 12px;text-decoration:none;color:inherit;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0;transition:background .3s var(--ease)}
+  .todo li:last-child .todo-item{border-bottom:0}
+  .todo-item:hover{background:rgba(255,255,255,.05)}
+  .ti{width:30px;height:30px;flex:0 0 30px;border-radius:10px;display:grid;place-items:center;color:var(--ink2);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .ti.crit{color:var(--crit);background:rgba(255,59,48,.12);border-color:rgba(255,59,48,.22)}
+  .tb{min-width:0;flex:1}
+  .tk{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .tcode{font-size:11.5px;color:var(--ink3);margin-left:6px}
+  .tsub{display:block;font-size:11.5px;color:var(--ink3);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ttag{flex:0 0 auto;margin-left:auto}
+
+  .page-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:2px 4px 0;font-size:11.5px;color:var(--ink3)}
+  .page-foot .rule{flex:0 0 18px;height:1px;background:var(--ink3);opacity:.35}
+  .page-foot .num{color:var(--ink2)}
+
+  @media (max-width:1366px){
+    .kpi{padding:14px 16px}
+    .quick{padding:13px 14px}
+    .rail .sec{margin-top:16px}
+  }
+</style>
+</head>
+<body class="pearl">
+<div class="shell">
+
+  <aside class="lg rail">
+    <div class="lg-glow glow--blue" style="left:-96px;top:-88px"></div>
+    <div class="lg-glow glow--violet" style="left:24px;bottom:-168px"></div>
+    <div class="lg-in">
+      <div class="brand"><i></i><span>电力通信网运维</span></div>
+      <nav>
+        <a class="on" href="home.html">工作台</a>
+        <a href="alarms.html">告警监控</a>
+        <a href="orders.html">工单管理</a>
+        <a href="sites.html">站点与设备</a>
+        <a href="reports.html">统计报表</a>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">规程问答</span>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">系统管理</span>
+      </nav>
+      <div class="sec">本班</div>
+      <div class="duty"><b>王值班</b><span>夜班 20:00 – 次日 08:00</span></div>
+      <div class="foot">v0.1 · 内网部署</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="lg topbar">
+      <div class="lg-glow glow--pink" style="right:-70px;top:-140px"></div>
+      <div class="lg-in">
+        <div class="search"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.4"/><path d="M10.6 10.6 13.6 13.6"/></svg><span>搜索告警编号 / 工单号 / 站点</span></div>
+        <div class="stamp"><b>2026-11-24 周二</b>夜班 · 22:51</div>
+        <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1 class="h1">工作台</h1>
+          <p class="sub" style="margin-top:3px">王值班，本班还有 <b>6</b> 条紧急告警待处理 · 未关闭工单 <span class="num">11</span> 张</p>
+        </div>
+        <div class="meta">今日接入 <span class="num">128</span> 条告警<br>平均处理时长 <span class="num">1.4</span> 小时</div>
+      </div>
+
+      <div class="g5">
+        <section class="lg lg--thin kpi">
+          <div class="lg-glow glow--blue" style="left:-88px;top:-104px"></div>
+          <div class="lg-in">
+            <div class="k">今日接入告警<span class="dot" style="background:var(--blue)"></span></div>
+            <div class="v">128<span class="u">条</span></div>
+            <div class="d">较昨日 <span class="num">+12</span> 条</div>
+          </div>
+        </section>
+        <section class="lg lg--thin kpi">
+          <div class="lg-glow glow--pink" style="right:-96px;top:-96px"></div>
+          <div class="lg-in">
+            <div class="k">紧急<span class="dot" style="background:var(--crit)"></span></div>
+            <div class="v">6<span class="u">条</span></div>
+            <div class="d">15 分钟内须派单</div>
+          </div>
+        </section>
+        <section class="lg lg--thin kpi">
+          <div class="lg-glow glow--mint" style="left:-92px;bottom:-116px"></div>
+          <div class="lg-in">
+            <div class="k">未关闭工单<span class="dot" style="background:var(--warn)"></span></div>
+            <div class="v">11<span class="u">张</span></div>
+            <div class="d">处理中 <span class="num">7</span> 张</div>
+          </div>
+        </section>
+        <section class="lg lg--thin kpi">
+          <div class="lg-glow glow--violet" style="right:-84px;bottom:-104px"></div>
+          <div class="lg-in">
+            <div class="k">已超时<span class="dot" style="background:var(--warn)"></span></div>
+            <div class="v">1<span class="u">张</span></div>
+            <div class="d">派单环节超时</div>
+          </div>
+        </section>
+        <section class="lg lg--thin kpi">
+          <div class="lg-in">
+            <div class="k">平均处理时长<span class="dot" style="background:var(--ok)"></span></div>
+            <div class="v">1.4<span class="u">小时</span></div>
+            <div class="d">较昨日 <span class="num">-0.3</span> 小时</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="g3">
+        <a class="lg lg--thin lg--float quick" href="orders.html">
+          <div class="lg-glow glow--blue" style="left:-100px;bottom:-130px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
+            <span class="qb"><span class="qt">新建工单</span><span class="qd">从告警一键派发抢修单</span></span>
+          </div>
+        </a>
+        <a class="lg lg--thin lg--float quick" href="alarms.html">
+          <div class="lg-glow glow--pink" style="right:-110px;top:-120px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg></span>
+            <span class="qb"><span class="qt">告警监控</span><span class="qd">实时告警与处置跟踪</span></span>
+          </div>
+        </a>
+        <a class="lg lg--thin lg--float quick" href="sites.html">
+          <div class="lg-glow glow--mint" style="left:-96px;top:-120px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg></span>
+            <span class="qb"><span class="qt">站点台账</span><span class="qd">站点、设备与链路档案</span></span>
+          </div>
+        </a>
+        <a class="lg lg--thin lg--float quick" href="#">
+          <div class="lg-glow glow--violet" style="left:-104px;bottom:-124px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3v8.3H4.3A1.3 1.3 0 0 1 3 11.5z"/><path d="M13 3.2H8.8c-.7 0-1.3.6-1.3 1.3v8.3h4.2A1.3 1.3 0 0 1 13 11.5z"/></svg></span>
+            <span class="qb"><span class="qt">规程问答</span><span class="qd">检修规程智能检索</span></span>
+          </div>
+        </a>
+        <a class="lg lg--thin lg--float quick" href="reports.html">
+          <div class="lg-glow glow--blue" style="right:-104px;bottom:-130px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13V3.4"/><path d="M5.2 13V8.4M8 13V5.6M10.8 13V9.8M13.4 13V6.8"/></svg></span>
+            <span class="qb"><span class="qt">统计报表</span><span class="qd">告警与工单月度分析</span></span>
+          </div>
+        </a>
+        <a class="lg lg--thin lg--float quick" href="#">
+          <div class="lg-glow glow--pink" style="left:-110px;top:-116px"></div>
+          <div class="lg-in">
+            <span class="qi"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+            <span class="qb"><span class="qt">值班交接</span><span class="qd">班次事项与遗留问题交接</span></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="g2 wide">
+        <section class="lg lg--thin panel">
+          <div class="lg-glow glow--mint" style="right:-120px;bottom:-160px"></div>
+          <div class="lg-in">
+            <div class="panel-head">
+              <span class="h2">最近告警</span>
+              <span class="sub">近 24 小时 · 紧急 <span class="num">6</span></span>
+              <a class="more" href="alarms.html">查看全部 ›</a>
+            </div>
+            <div class="panel-body">
+              <table class="tbl">
+                <colgroup><col style="width:21%"><col style="width:10%"><col style="width:31%"><col style="width:12%"><col style="width:13%"><col style="width:13%"></colgroup>
+                <thead><tr><th>告警编号</th><th>级别</th><th>设备</th><th>类型</th><th>发生时间</th><th>状态</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="num">AL202611240012</td>
+                    <td><span class="lvl l-crit"><i></i>紧急</span></td>
+                    <td><span class="strong">龙泉传输设备</span><span class="code num">SDH-001</span></td>
+                    <td>链路中断</td><td class="num">22:50:12</td><td><span class="tag warn">待派单</span></td>
+                  </tr>
+                  <tr>
+                    <td class="num">AL202611240011</td>
+                    <td><span class="lvl l-major"><i></i>重要</span></td>
+                    <td><span class="strong">双流传输设备</span><span class="code num">SDH-002</span></td>
+                    <td>收无光</td><td class="num">22:51:03</td><td><span class="tag work">处理中</span></td>
+                  </tr>
+                  <tr>
+                    <td class="num">AL202611240010</td>
+                    <td><span class="lvl l-crit"><i></i>紧急</span></td>
+                    <td><span class="strong">机房通信电源</span><span class="code num">PWR-001</span></td>
+                    <td>交流失电</td><td class="num">22:31:47</td><td><span class="tag">待验收</span></td>
+                  </tr>
+                  <tr>
+                    <td class="num">AL202611240009</td>
+                    <td><span class="lvl l-minor"><i></i>次要</span></td>
+                    <td><span class="strong">龙泉交换机</span><span class="code num">SW-001</span></td>
+                    <td>端口环回</td><td class="num">22:14:05</td><td><span class="tag done">已关闭</span></td>
+                  </tr>
+                  <tr>
+                    <td class="num">AL202611240008</td>
+                    <td><span class="lvl l-info"><i></i>提示</span></td>
+                    <td><span class="strong">机房光线路终端</span><span class="code num">OLT-001</span></td>
+                    <td>设备高温</td><td class="num">21:58:33</td><td><span class="tag work">处理中</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="panel-foot"><span>共 <span class="num">128</span> 条 · 当前第 1 / 26 条</span><span>更新于 <span class="num">22:51:03</span></span></div>
+          </div>
+        </section>
+
+        <section class="lg lg--thin panel">
+          <div class="lg-glow glow--pink" style="right:-130px;top:-150px"></div>
+          <div class="lg-in">
+            <div class="panel-head">
+              <span class="h2">今日待办</span>
+              <span class="tag">3 项</span>
+            </div>
+            <ul class="todo">
+              <li><a class="todo-item" href="orders.html">
+                <span class="ti crit"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1 13.8 13H2.2z"/><path d="M8 6.6v3"/><path d="M8 11.3h.01"/></svg></span>
+                <span class="tb"><span class="tk">派单</span><span class="tcode num">AL…0012</span><span class="tsub">龙泉传输设备 · <span class="num">22:50</span> 超时未派</span></span>
+                <span class="ttag"><span class="tag warn">已超时</span></span>
+              </a></li>
+              <li><a class="todo-item" href="orders.html">
+                <span class="ti"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M5.7 8.2 7.2 9.7 10.5 6.4"/></svg></span>
+                <span class="tb"><span class="tk">验收</span><span class="tcode num">WO…0010</span><span class="tsub">机房通信电源 · <span class="num">22:31</span> 已修复</span></span>
+                <span class="ttag"><span class="tag">待验收</span></span>
+              </a></li>
+              <li><a class="todo-item" href="#">
+                <span class="ti"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+                <span class="tb"><span class="tk">交接班</span><span class="tsub">夜班交接准备 · 遗留问题 <span class="num">2</span> 项</span></span>
+                <span class="ttag"><span class="tag">23:00</span></span>
+              </a></li>
+            </ul>
+            <div class="panel-foot"><span>本班次 20:00 – 次日 08:00</span><span>已办 <span class="num">5</span></span></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page-foot"><span class="rule"></span><span>紧急告警须 15 分钟内派单，超时自动升级</span><span style="margin-left:auto">数据截至 <span class="num">2026-11-24 22:51:03</span></span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

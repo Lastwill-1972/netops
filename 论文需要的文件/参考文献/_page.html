@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>pdftext</title></head>
+<body><div id="out">loading</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const f = q.get('f'); const np = parseInt(q.get('n')||'3');
+(async () => {
+  try {
+    if (!window.pdfjsLib) { document.title='NO_PDFJS'; return; }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const doc = await pdfjsLib.getDocument({url: './' + f, cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/', disableFontFace: true}).promise;
+    let out = [];
+    const lim = Math.min(np, doc.numPages);
+    for (let i = 1; i <= lim; i++) {
+      const pg = await doc.getPage(i);
+      const tc = await pg.getTextContent();
+      out.push(tc.items.map(it => it.str).join(''));
+    }
+    window.__text = out.join('\n');
+    document.title = 'DONE pages=' + doc.numPages;
+    document.getElementById('out').textContent = window.__text.slice(0,200);
+  } catch (e) { document.title = 'ERR ' + e.message; }
+})();
+</script></body></html>

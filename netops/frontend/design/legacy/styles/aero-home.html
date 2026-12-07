@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台 · Aero</title>
+<link rel="stylesheet" href="aero-tokens.css">
+<style>
+/* 工作台布局：外观全部复用 aero-tokens.css，本层只负责排布 */
+
+/* 欢迎条 */
+.home-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:2px 4px 18px}
+.home-hero .sub-aero{margin-top:4px}
+.home-stamp{margin-bottom:3px}
+
+/* 侧栏玻璃底板 */
+.rail-card{flex:0 0 224px;align-self:flex-start}
+/* 当前项的高亮阴影与 tokens 的焦点环同权重，这里把天空蓝环补回来 */
+.rail-card .aero-rail a.on:focus-visible{box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500),inset 0 1px 0 #fff,0 6px 16px -8px rgba(2,132,199,.75)}
+
+/* 指标卡 */
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stat-in{padding:18px 20px 16px}
+.stat-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.stat-lbl{font-size:12.5px;line-height:1.4;color:var(--ink-2);letter-spacing:.02em}
+.stat-ico{flex:0 0 32px;width:32px;height:32px;border-radius:var(--r-full);display:grid;place-items:center;color:var(--sky-600);background:rgba(255,255,255,.62);border:1px solid var(--edge-strong);box-shadow:inset 0 1px 0 #fff,0 4px 12px -8px rgba(2,132,199,.55)}
+.stat-num{margin:10px 0 6px;font:600 30px/1.1 var(--font-display);color:var(--ink);letter-spacing:-.01em}
+.stat-note{font-size:12px;color:var(--ink-2)}
+.stat-note b{font-weight:600;color:var(--ink)}
+.stat-note .up{color:#8a5300}
+.stat-note .hot{color:#b3261e}
+
+/* 快捷入口 */
+.home-sec{display:flex;align-items:center;gap:10px;margin:22px 4px 10px;font:600 12.5px/1 var(--font);letter-spacing:.06em;color:#fff;text-shadow:0 1px 3px rgba(2,88,124,.4)}
+.home-sec::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.38)}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.quick{display:block;text-decoration:none}
+.quick:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500)}
+.quick-in{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.quick-dot{flex:0 0 48px;width:48px;height:48px;border-radius:var(--r-full);display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,#7dd3fc,#0284c7);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 16px -8px rgba(2,132,199,.85)}
+.quick-t{display:block;font:600 14px/1.35 var(--font-display);color:var(--ink)}
+.quick-d{display:block;margin-top:2px;font-size:12px;color:var(--ink-2)}
+
+/* 两栏：最近告警 + 今日待办 */
+.home-cols{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:stretch;margin-top:22px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px}
+.panel-title{font:600 15px/1.3 var(--font-display);color:var(--ink)}
+.panel-sub{margin-top:2px;font-size:12px;color:var(--ink-3)}
+.panel-table{padding:0 8px 10px}
+.chip-in{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px}
+.todo-panel{display:flex;flex-direction:column}
+.todo-in{flex:1;display:flex;flex-direction:column;min-height:0}
+.todo-count{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 8px;border-radius:var(--r-full);font:600 11.5px/1 var(--font);color:#075985;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff}
+.todo-list{display:flex;flex-direction:column;gap:4px;list-style:none;padding:0 12px 8px}
+.todo-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--r-2xl);text-decoration:none;color:var(--ink);transition:background .2s ease-out}
+.todo-item:hover{background:rgba(255,255,255,.55)}
+.todo-item:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500)}
+.todo-ico{flex:0 0 24px;width:24px;height:24px;border-radius:var(--r-full);display:grid;place-items:center;color:var(--sky-600);background:rgba(255,255,255,.72);border:1px solid var(--edge-strong);box-shadow:inset 0 1px 0 #fff,0 3px 8px -6px rgba(2,132,199,.5)}
+.todo-ico--crit{color:#b3261e}
+.todo-ico--ok{color:#0d8a63}
+.todo-body{flex:1;min-width:0}
+.todo-line{display:flex;align-items:baseline;gap:8px}
+.todo-k{font:600 13px/1.4 var(--font)}
+.todo-code{font-size:12.5px;color:var(--ink-2)}
+.todo-sub{display:block;font-size:11.5px;color:var(--ink-3)}
+.todo-tag{flex:0 0 auto;padding:5px 10px;border-radius:var(--r-full);font-size:11.5px;line-height:1;color:var(--ink-2);background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff}
+.todo-tag--crit{color:#b3261e;background:rgba(255,240,237,.78)}
+.todo-foot{display:flex;justify-content:space-between;gap:10px;margin:4px 20px 14px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.45);font-size:11.5px;color:var(--ink-3)}
+
+/* 搜索框焦点环沿用 tokens 的天空蓝双层环 */
+.home-search-in{height:30px;border-radius:var(--r-full)}
+.home-search-in:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sky-300),0 0 0 4px var(--sky-500)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+
+@media (max-width:1100px){
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-cols{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body class="aero-page">
+<div class="aero-shell">
+<header class="aero-bar">
+  <button class="icon-aero" aria-label="收起侧栏"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></button>
+  <div class="aero-brand"><span class="aero-mark"><i style="background:#e0f2fe"></i><i style="background:#86efac"></i><i style="background:#7dd3fc"></i><i style="background:#fff"></i></span>电力通信网运维</div>
+  <div class="aero-search">
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7.3" cy="7.3" r="4.2"/><path d="M10.5 10.5 13.4 13.4"/></svg>
+    <label class="sr-only" for="home-q">全局搜索</label>
+    <input id="home-q" class="home-search-in" type="text" placeholder="搜索告警编号、设备编码或工单号">
+  </div>
+  <div class="grow"></div>
+  <button class="icon-aero" aria-label="消息通知"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg></button>
+  <span class="who">王值班 · 值班员</span>
+  <div class="aero-avatar">王</div>
+</header>
+<div class="aero-body">
+<div class="rail-card aero-glass">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <nav class="aero-rail aero-layer" aria-label="主导航">
+    <p class="sec">运维导航</p>
+  <a class="on" href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 8 3l5.5 4.5V13h-4V9.8h-3V13h-4z"/></svg>工作台</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg>告警监控</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5h6v2.2H5zM3.5 4.7h9v8.8h-9z"/><path d="M5.5 7.4h5M5.5 9.6h5"/></svg>工单管理</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg>站点与设备</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13V3.4"/><path d="M5.2 13V8.4M8 13V5.6M10.8 13V9.8M13.4 13V6.8"/></svg>统计报表</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3v8.3H4.3A1.3 1.3 0 0 1 3 11.5z"/><path d="M13 3.2H8.8c-.7 0-1.3.6-1.3 1.3v8.3h4.2A1.3 1.3 0 0 1 13 11.5z"/></svg>规程问答</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.1"/><path d="M8 2.6v1.5M8 11.9v1.5M2.6 8h1.5M11.9 8h1.5M4.2 4.2l1.1 1.1M10.7 10.7l1.1 1.1M11.8 4.2l-1.1 1.1M5.3 10.7l-1.1 1.1"/></svg>系统管理</a>
+  </nav>
+</div>
+<main class="aero-main">
+  <div class="home-hero">
+    <div>
+      <h1 class="h1-aero">工作台</h1>
+      <p class="sub-aero">王值班，今天还有 6 条紧急告警待处理</p>
+    </div>
+    <p class="sub-aero home-stamp"><span class="num">2026-11-24 22:50</span> · 周五</p>
+  </div>
+
+  <section class="stat-grid" aria-label="今日指标">
+<article class="aero-card aero-glass">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer stat-in">
+    <div class="stat-top"><span class="stat-lbl">近 24 小时告警</span><span class="stat-ico"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg></span></div>
+    <div class="stat-num num">128</div>
+    <p class="stat-note">较昨日 <b class="up">↑12</b></p>
+  </div>
+</article>
+<article class="aero-card aero-glass">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer stat-in">
+    <div class="stat-top"><span class="stat-lbl">紧急告警</span><span class="stat-ico"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1 13.8 13H2.2z"/><path d="M8 6.6v3"/><path d="M8 11.3h.01"/></svg></span></div>
+    <div class="stat-num num">6</div>
+    <p class="stat-note">其中未建单 <b class="hot">2</b></p>
+  </div>
+</article>
+<article class="aero-card aero-glass">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer stat-in">
+    <div class="stat-top"><span class="stat-lbl">处理中</span><span class="stat-ico"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8"/><path d="M13.4 2.8v2.8H10.6"/></svg></span></div>
+    <div class="stat-num num">37</div>
+    <p class="stat-note">平均响应 <b>14</b> 分钟</p>
+  </div>
+</article>
+<article class="aero-card aero-glass">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer stat-in">
+    <div class="stat-top"><span class="stat-lbl">今日已闭环</span><span class="stat-ico"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M5.7 8.2 7.2 9.7 10.5 6.4"/></svg></span></div>
+    <div class="stat-num num">82</div>
+    <p class="stat-note">闭环率 <b>91%</b></p>
+  </div>
+</article>
+  </section>
+
+  <div class="home-sec">快捷入口</div>
+  <section class="quick-grid" aria-label="快捷入口">
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
+    <span><span class="quick-t">新建工单</span><span class="quick-d">从告警一键派发抢修单</span></span>
+  </div>
+</a>
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg></span>
+    <span><span class="quick-t">告警监控</span><span class="quick-d">实时告警与处置跟踪</span></span>
+  </div>
+</a>
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg></span>
+    <span><span class="quick-t">站点台账</span><span class="quick-d">站点、设备与链路档案</span></span>
+  </div>
+</a>
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3v8.3H4.3A1.3 1.3 0 0 1 3 11.5z"/><path d="M13 3.2H8.8c-.7 0-1.3.6-1.3 1.3v8.3h4.2A1.3 1.3 0 0 1 13 11.5z"/></svg></span>
+    <span><span class="quick-t">规程问答</span><span class="quick-d">检修规程智能检索</span></span>
+  </div>
+</a>
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13V3.4"/><path d="M5.2 13V8.4M8 13V5.6M10.8 13V9.8M13.4 13V6.8"/></svg></span>
+    <span><span class="quick-t">统计报表</span><span class="quick-d">告警与工单月度分析</span></span>
+  </div>
+</a>
+<a class="aero-card aero-glass quick" href="#">
+  <div class="aero-orb aero-orb--green"></div>
+  <div class="aero-orb aero-orb--sky"></div>
+  <div class="aero-gloss"></div>
+  <div class="aero-layer quick-in">
+    <span class="quick-dot"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+    <span><span class="quick-t">值班交接</span><span class="quick-d">班次事项与遗留问题交接</span></span>
+  </div>
+</a>
+  </section>
+
+  <section class="home-cols">
+    <div class="aero-panel aero-glass">
+      <div class="aero-orb aero-orb--green"></div>
+      <div class="aero-orb aero-orb--sky"></div>
+      <div class="aero-gloss"></div>
+      <div class="aero-layer">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">最近告警</h2>
+            <p class="panel-sub">近 24 小时 <span class="num">128</span> 条 · 紧急 <span class="num">6</span> 条 · 未建单 <span class="num">2</span> 条</p>
+          </div>
+          <a class="chip" href="#"><span class="chip-in">查看全部<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span><div class="aero-gloss"></div></a>
+        </div>
+        <div class="panel-table">
+          <table class="aero-table">
+            <colgroup><col style="width:25%"><col style="width:12%"><col style="width:31%"><col style="width:14%"><col style="width:18%"></colgroup>
+            <thead><tr><th>告警编号</th><th>级别</th><th>设备</th><th>发生时间</th><th>状态</th></tr></thead>
+            <tbody>
+<tr><td class="num">AL20261124120012</td><td><span class="lv lv--crit"><i></i>紧急</span></td><td>龙泉传输设备 <span class="num t-ink2">SDH-001</span></td><td class="num">22:50:12</td><td><span class="pill pill--pending"><b></b>待派单</span></td></tr>
+<tr><td class="num">AL20261124120011</td><td><span class="lv lv--major"><i></i>重要</span></td><td>双流传输设备 <span class="num t-ink2">SDH-002</span></td><td class="num">22:51:03</td><td><span class="pill pill--proc"><b></b>处理中</span></td></tr>
+<tr><td class="num">AL20261124120010</td><td><span class="lv lv--crit"><i></i>紧急</span></td><td>机房通信电源 <span class="num t-ink2">PWR-001</span></td><td class="num">22:31:47</td><td><span class="pill pill--accept"><b></b>待验收</span></td></tr>
+<tr><td class="num">AL20261124120009</td><td><span class="lv lv--minor"><i></i>次要</span></td><td>龙泉交换机 <span class="num t-ink2">SW-001</span></td><td class="num">22:14:05</td><td><span class="pill pill--closed"><b></b>已关闭</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="aero-panel aero-glass todo-panel">
+      <div class="aero-orb aero-orb--green"></div>
+      <div class="aero-orb aero-orb--sky"></div>
+      <div class="aero-gloss"></div>
+      <div class="aero-layer todo-in">
+        <div class="panel-head">
+          <h2 class="panel-title">今日待办</h2>
+          <span class="todo-count num">3</span>
+        </div>
+        <ul class="todo-list">
+<li>
+  <a class="todo-item" href="#">
+    <span class="todo-ico todo-ico--crit"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1 13.8 13H2.2z"/><path d="M8 6.6v3"/><path d="M8 11.3h.01"/></svg></span>
+    <span class="todo-body">
+      <span class="todo-line"><b class="todo-k">派单</b><span class="todo-code num">AL…0012</span></span>
+      <span class="todo-sub">龙泉传输设备 · <span class="num">22:50</span> 超时未派</span>
+    </span>
+    <span class="todo-tag todo-tag--crit">已超时</span>
+  </a>
+</li>
+<li>
+  <a class="todo-item" href="#">
+    <span class="todo-ico todo-ico--ok"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M5.7 8.2 7.2 9.7 10.5 6.4"/></svg></span>
+    <span class="todo-body">
+      <span class="todo-line"><b class="todo-k">验收</b><span class="todo-code num">WO…0010</span></span>
+      <span class="todo-sub">机房通信电源 · <span class="num">22:31</span> 已修复</span>
+    </span>
+    <span class="todo-tag ">待验收</span>
+  </a>
+</li>
+<li>
+  <a class="todo-item" href="#">
+    <span class="todo-ico "><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+    <span class="todo-body">
+      <span class="todo-line"><b class="todo-k">交接班</b></span>
+      <span class="todo-sub">夜班交接准备 · 遗留问题 <span class="num">2</span> 项</span>
+    </span>
+    <span class="todo-tag ">23:00</span>
+  </a>
+</li>
+        </ul>
+        <p class="todo-foot"><span>本班次 20:00 – 次日 08:00</span><span class="num">已办 5</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+</div>
+</body>
+</html>

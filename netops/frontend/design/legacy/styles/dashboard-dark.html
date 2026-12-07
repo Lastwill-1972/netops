@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>统计报表 · Dashboard</title><style>:root{--bg:#111217;--panel:#181b1f;--panel2:#1e2227;--line:#2a2f36;--text:#d8d9da;--dim:#8e9297;--blue:#3274d9;--green:#73bf69;--orange:#ff9830;--red:#f2495c;--yellow:#fade2a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter','Segoe UI','Microsoft YaHei',sans-serif;font-size:13px}
+.top{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#0d0e12;border-bottom:1px solid var(--line)}
+.logo{font-size:13px;font-weight:600;letter-spacing:.5px}
+.logo i{display:inline-block;width:8px;height:8px;background:var(--orange);margin-right:8px;vertical-align:1px}
+.top .nav{display:flex;gap:2px;margin-left:12px}
+.top .nav a{padding:6px 10px;color:var(--dim);text-decoration:none;font-size:12px;border-radius:2px}
+.top .nav a.on{color:#fff;background:#22262b}
+.sp{flex:1}
+.chip{font-size:11px;color:var(--dim);border:1px solid var(--line);padding:2px 8px;border-radius:2px}
+.wrap{padding:12px;display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:10px 12px;min-width:0}
+.p .t{font-size:11px;color:var(--dim);letter-spacing:.4px;display:flex;justify-content:space-between}
+.p .v{font-size:28px;font-weight:600;letter-spacing:-.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+.p .v small{font-size:12px;color:var(--dim);font-weight:400;margin-left:3px}
+.p .s{font-size:11px;color:var(--dim);margin-top:2px}
+.p .s b{font-weight:500}
+.up{color:var(--red)}.down{color:var(--green)}
+.wide{grid-column:span 3}
+.chart{margin-top:6px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--dim);margin-top:4px}
+.legend i{display:inline-block;width:8px;height:2px;margin-right:5px;vertical-align:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid var(--line);letter-spacing:.3px}
+td{padding:6px 8px;border-bottom:1px solid #21262c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:0}
+.mono{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;color:#aeb4ba;font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+.bar .n{width:62px;color:var(--dim);font-size:11px}
+.bar .track{flex:1;height:8px;background:#252a30;overflow:hidden}
+.bar .fill{display:block;height:100%}
+.bar .q{width:34px;text-align:right;font-variant-numeric:tabular-nums;font-size:11px;color:#c8cdd2}</style></head><body>
+<div class="top"><div class="logo"><i></i>电力通信网运维</div><div class="nav"><a href="#">工作台</a><a href="#">告警</a><a href="#">工单</a><a class="on" href="#">统计</a></div>
+<div class="sp"></div><span class="chip">近 30 天</span><span class="chip">刷新 30s</span><span class="chip">值班员 王值班</span></div>
+<div class="wrap">
+<div class="p"><div class="t">今日接入</div><div class="v">128<small>条</small></div><div class="s">较昨日 <b class='up'>+12</b></div></div><div class="p"><div class="t">紧急告警</div><div class="v">6<small>条</small></div><div class="s"><b class='up'>2</b> 条未建单</div></div><div class="p"><div class="t">未关闭工单</div><div class="v">11<small>张</small></div><div class="s"><b>4</b> 张待派单</div></div><div class="p"><div class="t">超时未关闭</div><div class="v">1<small>张</small></div><div class="s"><b class='up'>需今日处理</b></div></div>
+<div class="p wide"><div class="t"><span>告警接入量（近 12 天）</span><span>峰值 128 / 日均 79</span></div>
+<div class="chart"><svg viewBox="0 0 660 170" width="100%" height="150">
+<line x1="28" y1="142" x2="632" y2="142" stroke="#242a31" stroke-width="1"/><line x1="28" y1="104" x2="632" y2="104" stroke="#242a31" stroke-width="1"/><line x1="28" y1="66" x2="632" y2="66" stroke="#242a31" stroke-width="1"/><line x1="28" y1="28" x2="632" y2="28" stroke="#242a31" stroke-width="1"/>
+<path d="M28,142 L28,108 L83,97 L138,103 L193,83 L248,92 L303,70 L357,64 L412,82 L467,75 L522,52 L577,62 L632,38 L632,142 Z" fill="rgba(115,191,105,.14)"/>
+<polyline points="28,108 83,97 138,103 193,83 248,92 303,70 357,64 412,82 467,75 522,52 577,62 632,38" fill="none" stroke="#73bf69" stroke-width="2"/>
+<circle cx="28" cy="108" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/><circle cx="138" cy="103" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/><circle cx="248" cy="92" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/><circle cx="357" cy="64" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/><circle cx="467" cy="75" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/><circle cx="577" cy="62" r="2.4" fill="#0d0e12" stroke="#73bf69" stroke-width="1.6"/>
+<polyline points="28,118 83,109 138,113 193,97 248,104 303,88 357,82 412,95 467,90 522,72 577,78 632,60" fill="none" stroke="#3274d9" stroke-width="1.6" stroke-dasharray="0"/></svg><div class="legend"><span><i style="background:#73bf69"></i>接入</span><span><i style="background:#3274d9"></i>建单</span></div></div></div>
+<div class="p"><div class="t"><span>按级别</span><span>128</span></div>
+<div class="bar"><span class="n">紧急</span><span class="track"><span class="fill" style="width:5%;background:#f2495c"></span></span><span class="q">6</span></div><div class="bar"><span class="n">重要</span><span class="track"><span class="fill" style="width:9%;background:#ff9830"></span></span><span class="q">12</span></div><div class="bar"><span class="n">次要</span><span class="track"><span class="fill" style="width:31%;background:#fade2a"></span></span><span class="q">40</span></div><div class="bar"><span class="n">提示</span><span class="track"><span class="fill" style="width:55%;background:#3274d9"></span></span><span class="q">70</span></div>
+<div style="font-size:11px;color:#8e9297;margin-top:8px">紧急占比 4.7%，高于上月 1.2 个百分点</div></div>
+<div class="p" style="grid-column:span 4"><div class="t"><span>最新告警</span><span>共 128 条</span></div>
+<table style="margin-top:4px"><colgroup><col style="width:82px"><col style="width:112px"><col style="width:156px"><col style="width:112px"><col style="width:112px"><col style="width:88px"></colgroup><thead><tr><th>级别</th><th>设备编码</th><th>设备名称</th><th>告警类型</th><th>发生时间</th><th>状态</th></tr></thead><tbody><tr><td><span class="d" style="background:#f2495c"></span>紧急</td><td class="mono">SDH-001</td><td>龙泉传输设备</td><td>链路中断</td><td class="mono">22:50:12</td><td>待派单</td></tr><tr><td><span class="d" style="background:#ff9830"></span>重要</td><td class="mono">SDH-002</td><td>双流传输设备</td><td>收无光</td><td class="mono">22:51:03</td><td>处理中</td></tr><tr><td><span class="d" style="background:#f2495c"></span>紧急</td><td class="mono">PWR-001</td><td>机房通信电源</td><td>交流失电</td><td class="mono">22:31:47</td><td>待验收</td></tr><tr><td><span class="d" style="background:#fade2a"></span>次要</td><td class="mono">SW-001</td><td>龙泉交换机</td><td>端口环回</td><td class="mono">22:14:05</td><td>已关闭</td></tr><tr><td><span class="d" style="background:#8e9297"></span>提示</td><td class="mono">OLT-001</td><td>机房光线路终端</td><td>设备高温</td><td class="mono">21:58:33</td><td>处理中</td></tr></tbody></table></div>
+</div></body></html>

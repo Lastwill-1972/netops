@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工作台 · 电力通信网运维</title>
+<style>
+  :root{
+    --bg:#eef1f5;
+    --text:#1b2430; --text2:#4a5765; --text3:#7b8794;
+    --line:#dfe4ea; --line-dark:#c9d1da; --line-soft:#e6eaef;
+    --primary:#1a5ba8; --primary-dark:#134580;
+    --crit:#d92d20; --major:#e8590c; --minor:#ca8a04; --info:#64748b;
+    --mono:"Consolas","Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font:13px/1.5 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text); background:var(--bg);
+    display:flex; -webkit-font-smoothing:antialiased;
+  }
+  .mono,.num{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:0}
+
+  /* ---------- 深色侧栏：与告警列表页同一套 ---------- */
+  .sidebar{
+    width:200px; flex:0 0 200px; height:100vh;
+    background:linear-gradient(180deg,#232c38 0%,#1a222c 100%);
+    border-right:1px solid #0e141a;
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.05);
+    display:flex; flex-direction:column;
+  }
+  .brand{
+    height:52px; display:flex; align-items:center; gap:8px; padding:0 14px;
+    border-bottom:1px solid rgba(255,255,255,.07);
+    box-shadow:0 1px 0 rgba(0,0,0,.35);
+    color:#e7edf5; font-size:14px; font-weight:600;
+  }
+  .brand i{
+    width:18px;height:18px;border-radius:3px;
+    background:linear-gradient(180deg,#3f8ae0,#1f5fa8);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.4);
+  }
+  .nav{padding:10px 0; flex:1}
+  .nav-item{
+    position:relative; height:34px; display:flex; align-items:center;
+    padding:0 14px 0 16px; color:#a9b6c6; font-size:13px; cursor:pointer;
+  }
+  .nav-item:hover{color:#dbe4ee; background:rgba(255,255,255,.04)}
+  .nav-item.on{
+    color:#fff;
+    background:linear-gradient(180deg,#2e3a49 0%,#27323f 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.25);
+  }
+  .nav-item.on::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,#5aa6ec,#2f74bd);
+    box-shadow:0 0 6px rgba(90,166,236,.5);
+  }
+  .side-foot{padding:10px 14px; color:#6d7c8d; font-size:11px; border-top:1px solid rgba(255,255,255,.06)}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1; display:flex; flex-direction:column; min-width:0; height:100vh}
+  .topbar{
+    height:52px; flex:0 0 52px; display:flex; align-items:center; gap:14px;
+    padding:0 18px;
+    background:linear-gradient(180deg,#fff 0%,#fafbfc 100%);
+    border-bottom:1px solid var(--line-dark);
+    box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(16,24,40,.06);
+  }
+  .crumb{color:var(--text3); font-size:12px}
+  .crumb b{color:var(--text); font-weight:600; font-size:13px}
+  .spacer{flex:1}
+  .who{display:flex; align-items:center; gap:8px; color:var(--text2); font-size:12px}
+  .avatar{
+    width:24px;height:24px;border-radius:50%;
+    background:linear-gradient(180deg,#f2f5f9,#dbe2ea);
+    border:1px solid #c2cbd5;
+    box-shadow:inset 0 1px 0 #fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#4a5765;
+  }
+  .btn{
+    height:28px; padding:0 12px; font:inherit; font-size:12px; color:#2b3644; cursor:pointer;
+    background:linear-gradient(180deg,#fdfefe 0%,#eef1f5 100%);
+    border:1px solid #cbd3dc; border-radius:3px;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.06);
+  }
+  .btn:hover{background:linear-gradient(180deg,#fff,#f3f6f9)}
+  .btn:active{background:linear-gradient(180deg,#e9edf2,#f6f8fa); box-shadow:inset 0 1px 2px rgba(16,24,40,.16)}
+
+  .content{padding:14px 18px 14px; overflow:auto; flex:1; display:flex; flex-direction:column; min-height:0}
+
+  /* 引导条 */
+  .hero{display:flex; align-items:flex-end; gap:12px; margin-bottom:16px}
+  .hero h1{font-size:19px; font-weight:600; letter-spacing:.01em; line-height:1.35}
+  .hero .sub{color:var(--text3); font-size:12px; margin-top:2px}
+  .hero .sub b{color:#a6231a; font-weight:600}
+  .hero .stamp{color:var(--text3); font-size:11px; padding-bottom:2px}
+
+  /* 统计条：一条线，不是一堆卡片 */
+  .statbar{
+    display:flex; align-items:stretch; margin-bottom:12px;
+    background:linear-gradient(180deg,#fff,#fbfcfd);
+    border:1px solid var(--line); border-bottom-color:var(--line-dark);
+    border-radius:4px;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.04);
+  }
+  .stat{flex:1; padding:11px 14px; border-right:1px solid var(--line-soft); box-shadow:1px 0 0 #fff inset}
+  .stat:last-child{border-right:0; box-shadow:none}
+  .stat .k{color:var(--text3); font-size:11px; margin-bottom:2px}
+  .stat .v{font-size:20px; font-weight:600; font-family:var(--mono); font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px; font-weight:400; color:var(--text3); margin-left:4px; font-family:inherit}
+
+  /* 区块标题 */
+  .sec-head{display:flex; align-items:center; gap:10px; margin:0 0 8px}
+  .sec-head h2{font-size:12px; font-weight:600; color:#5a6673}
+  .sec-head .rule{flex:1; height:1px; background:var(--line)}
+  .sec-head .hint{color:var(--text3); font-size:11px}
+
+  /* ---------- 快捷入口：实底卡片，不是玻璃卡 ---------- */
+  .quick-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px}
+  .quick{
+    display:flex; align-items:center; gap:10px; padding:12px 12px; min-height:78px;
+    background:linear-gradient(180deg,#fff 0%,#fbfcfd 100%);
+    border:1px solid var(--line); border-bottom-color:var(--line-dark); border-radius:3px;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.04);
+    color:inherit; text-decoration:none;
+  }
+  .quick:hover{border-color:#9dbede; background:linear-gradient(180deg,#fbfdff 0%,#f2f7fc 100%)}
+  .quick:hover .qi{color:var(--primary); border-color:#9dbede}
+  .qi{
+    width:28px; height:28px; flex:0 0 28px; display:flex; align-items:center; justify-content:center;
+    color:#5a6673; border:1px solid #ccd4dd; border-radius:3px;
+    background:linear-gradient(180deg,#f7f9fb,#eaeef3);
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  .qbody{min-width:0}
+  .qt{display:block; font-size:13px; font-weight:600; color:var(--text); line-height:1.4}
+  .qd{display:block; font-size:11px; color:var(--text3); line-height:1.4; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  /* ---------- 面板 + 表格 ---------- */
+  .panel{
+    background:linear-gradient(180deg,#fff 0%,#fbfcfd 100%);
+    border:1px solid var(--line); border-bottom-color:var(--line-dark);
+    border-radius:4px; overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.04),0 2px 6px -2px rgba(16,24,40,.08);
+  }
+  .panel-head{
+    height:44px; flex:0 0 44px; display:flex; align-items:center; gap:10px; padding:0 12px;
+    background:linear-gradient(180deg,#f7f9fb 0%,#fbfcfd 100%);
+    border-bottom:1px solid #d5dbe2; box-shadow:inset 0 1px 0 #fff;
+  }
+  .ptitle{font-size:13px; font-weight:600; color:var(--text)}
+  .psub{font-size:11px; color:var(--text3); margin-left:2px}
+  .more{font-size:12px; color:var(--primary); text-decoration:none}
+  .more:hover{text-decoration:underline}
+
+  table{width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed}
+  thead th{
+    height:34px; text-align:left; font-weight:600; font-size:12px; color:#5a6673;
+    padding:0 12px; white-space:nowrap;
+    background:linear-gradient(180deg,#f1f4f8 0%,#fafbfc 100%);
+    border-bottom:1px solid #d5dbe2;
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  thead th + th{border-left:1px solid #e8ecf1; box-shadow:inset 1px 0 0 #fff,inset 0 1px 0 #fff}
+  tbody td{
+    height:42px; padding:0 12px; border-bottom:1px solid var(--line-soft);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text2);
+  }
+  tbody tr:nth-child(even) td{background:#fcfdfe}
+  tbody tr:hover td{background:linear-gradient(180deg,#f7fafd,#f1f6fb)}
+  tbody tr:last-child td{border-bottom:0}
+  td .strong{color:var(--text)}
+  .num{font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--text)}
+
+  /* 级别：色点 + 文字，不靠颜色单独表达 */
+  .lvl{display:inline-flex; align-items:center; gap:6px; color:var(--text)}
+  .dot{width:7px;height:7px;border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+  .l-crit .dot{background:#e04b3f} .l-crit{color:#a6231a; font-weight:600}
+  .l-major .dot{background:#f07a2c} .l-major{color:#a8460b}
+  .l-minor .dot{background:#e0b136} .l-minor{color:#8a5f06}
+  .l-info .dot{background:#8b98a6} .l-info{color:#5a6673}
+
+  /* 状态：小方块，内凹，不用圆胶囊 */
+  .tag{
+    display:inline-block; height:20px; line-height:18px; padding:0 7px;
+    font-size:11px; border-radius:2px;
+    border:1px solid #ccd4dd;
+    background:linear-gradient(180deg,#f7f9fb,#eaeef3);
+    box-shadow:inset 0 1px 0 #fff;
+    color:#44505e;
+  }
+  .tag.warn{border-color:#d9b08c; background:linear-gradient(180deg,#fdf3e8,#f6e3cd); color:#8a4b12}
+  .tag.work{border-color:#9dbede; background:linear-gradient(180deg,#eef5fc,#dfeaf8); color:#1c4f86}
+  .tag.done{border-color:#b9c9b9; background:linear-gradient(180deg,#f0f6ef,#e2ecdf); color:#3d5c39}
+
+  /* ---------- 底部两栏 ---------- */
+  .cols{display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:12px; align-items:stretch}
+  .todo-list{list-style:none; flex:1; display:flex; flex-direction:column}
+  .todo-list li{flex:1; display:flex}
+  .todo-item{
+    display:flex; align-items:center; gap:10px; padding:11px 12px; min-height:66px; flex:1;
+    border-bottom:1px solid var(--line-soft); color:inherit; text-decoration:none;
+  }
+  .todo-item:hover{background:linear-gradient(180deg,#f7fafd,#f1f6fb)}
+  .ti{
+    width:26px; height:26px; flex:0 0 26px; display:flex; align-items:center; justify-content:center;
+    border:1px solid #ccd4dd; border-radius:3px; color:#5a6673;
+    background:linear-gradient(180deg,#f7f9fb,#eaeef3); box-shadow:inset 0 1px 0 #fff;
+  }
+  .ti.crit{color:#a6231a; border-color:#e0b9b4; background:linear-gradient(180deg,#fdf4f3,#f7e6e4)}
+  .tbody{min-width:0; flex:1}
+  .tline{display:flex; align-items:baseline; gap:8px; line-height:1.45}
+  .tk{font-size:12px; font-weight:600; color:var(--text)}
+  .tcode{font-size:11px; color:var(--text3)}
+  .tsub{display:block; font-size:11px; color:var(--text3); line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ttag{flex:0 0 auto}
+  .todo-foot{
+    margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 12px; font-size:11px; color:var(--text3);
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,#fbfcfd,#f6f8fa); box-shadow:inset 0 1px 0 #fff;
+  }
+  .todo-foot .num{color:var(--text2)}
+
+  .panel-foot{
+    margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 12px; font-size:11px; color:var(--text3);
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,#fbfcfd,#f6f8fa); box-shadow:inset 0 1px 0 #fff;
+  }
+  .panel-foot .num{color:var(--text2)}
+  .page-foot{margin-top:auto; padding-top:12px; display:flex; align-items:center; gap:8px; color:var(--text3); font-size:11px}
+  .page-foot .rule{flex:0 0 18px; height:1px; background:var(--line-dark)}
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><i></i><span>电力通信网运维</span></div>
+    <nav class="nav">
+      <div class="nav-item on">工作台</div>
+      <div class="nav-item">告警监控</div>
+      <div class="nav-item">工单管理</div>
+      <div class="nav-item">站点与设备</div>
+      <div class="nav-item">统计报表</div>
+      <div class="nav-item">规程问答</div>
+      <div class="nav-item">系统管理</div>
+    </nav>
+    <div class="side-foot">v0.1 · 内网部署</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">运维中心 / <b>工作台</b></div>
+      <div class="spacer"></div>
+      <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      <button class="btn">退出</button>
+    </header>
+
+    <div class="content">
+      <div class="hero">
+        <div>
+          <h1>工作台</h1>
+          <p class="sub">王值班，本班还有 <b>6</b> 条紧急告警待处理 · 未关闭工单 <span class="num">11</span> 张</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="stamp num">2026-11-24 22:51 · 夜班</div>
+      </div>
+
+      <div class="statbar">
+        <div class="stat"><div class="k">今日接入告警</div><div class="v">128<small>条</small></div></div>
+        <div class="stat"><div class="k">紧急</div><div class="v" style="color:#a6231a">6<small>条</small></div></div>
+        <div class="stat"><div class="k">未关闭工单</div><div class="v">11<small>张</small></div></div>
+        <div class="stat"><div class="k">已超时</div><div class="v" style="color:#a8460b">1<small>张</small></div></div>
+        <div class="stat"><div class="k">平均处理时长</div><div class="v">1.4<small>小时</small></div></div>
+      </div>
+
+      <div class="sec-head"><h2>快捷入口</h2><span class="hint">常用处置与查询</span><div class="rule"></div></div>
+      <section class="quick-grid">
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
+          <span class="qbody"><span class="qt">新建工单</span><span class="qd">从告警一键派发抢修单</span></span>
+        </a>
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg></span>
+          <span class="qbody"><span class="qt">告警监控</span><span class="qd">实时告警与处置跟踪</span></span>
+        </a>
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg></span>
+          <span class="qbody"><span class="qt">站点台账</span><span class="qd">站点、设备与链路档案</span></span>
+        </a>
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3v8.3H4.3A1.3 1.3 0 0 1 3 11.5z"/><path d="M13 3.2H8.8c-.7 0-1.3.6-1.3 1.3v8.3h4.2A1.3 1.3 0 0 1 13 11.5z"/></svg></span>
+          <span class="qbody"><span class="qt">规程问答</span><span class="qd">检修规程智能检索</span></span>
+        </a>
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13V3.4"/><path d="M5.2 13V8.4M8 13V5.6M10.8 13V9.8M13.4 13V6.8"/></svg></span>
+          <span class="qbody"><span class="qt">统计报表</span><span class="qd">告警与工单月度分析</span></span>
+        </a>
+        <a class="quick" href="#">
+          <span class="qi"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+          <span class="qbody"><span class="qt">值班交接</span><span class="qd">班次事项与遗留问题交接</span></span>
+        </a>
+      </section>
+
+      <section class="cols">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="ptitle">最近告警</div>
+            <div class="psub">近 24 小时 <span class="num">128</span> 条 · 紧急 <span class="num">6</span> 条</div>
+            <div class="spacer"></div>
+            <a class="more" href="#">查看全部 ›</a>
+          </div>
+          <table>
+            <colgroup>
+              <col style="width:22%"><col style="width:11%"><col style="width:27%">
+              <col style="width:13%"><col style="width:14%"><col style="width:13%">
+            </colgroup>
+            <thead><tr><th>告警编号</th><th>级别</th><th>设备</th><th>告警类型</th><th>发生时间</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="num">AL202611240012</td>
+                <td><span class="lvl l-crit"><i class="dot"></i>紧急</span></td>
+                <td><span class="strong">龙泉传输设备</span> <span class="num" style="color:#7b8794">SDH-001</span></td>
+                <td>链路中断</td><td class="num">22:50:12</td>
+                <td><span class="tag warn">待派单</span></td>
+              </tr>
+              <tr>
+                <td class="num">AL202611240011</td>
+                <td><span class="lvl l-major"><i class="dot"></i>重要</span></td>
+                <td><span class="strong">双流传输设备</span> <span class="num" style="color:#7b8794">SDH-002</span></td>
+                <td>收无光</td><td class="num">22:51:03</td>
+                <td><span class="tag work">处理中</span></td>
+              </tr>
+              <tr>
+                <td class="num">AL202611240010</td>
+                <td><span class="lvl l-crit"><i class="dot"></i>紧急</span></td>
+                <td><span class="strong">机房通信电源</span> <span class="num" style="color:#7b8794">PWR-001</span></td>
+                <td>交流失电</td><td class="num">22:31:47</td>
+                <td><span class="tag">待验收</span></td>
+              </tr>
+              <tr>
+                <td class="num">AL202611240009</td>
+                <td><span class="lvl l-minor"><i class="dot"></i>次要</span></td>
+                <td><span class="strong">龙泉交换机</span> <span class="num" style="color:#7b8794">SW-001</span></td>
+                <td>端口环回</td><td class="num">22:14:05</td>
+                <td><span class="tag done">已关闭</span></td>
+              </tr>
+              <tr>
+                <td class="num">AL202611240008</td>
+                <td><span class="lvl l-info"><i class="dot"></i>提示</span></td>
+                <td><span class="strong">机房光线路终端</span> <span class="num" style="color:#7b8794">OLT-001</span></td>
+                <td>设备高温</td><td class="num">21:58:33</td>
+                <td><span class="tag work">处理中</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="panel-foot"><span>共 <span class="num">128</span> 条 · 当前第 1 / 26 条</span><span>更新于 <span class="num">22:51:03</span></span></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="ptitle">今日待办</div>
+            <div class="spacer"></div>
+            <span class="num" style="color:#7b8794;font-size:12px">3</span>
+          </div>
+          <ul class="todo-list">
+            <li><a class="todo-item" href="#">
+              <span class="ti crit"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1 13.8 13H2.2z"/><path d="M8 6.6v3"/><path d="M8 11.3h.01"/></svg></span>
+              <span class="tbody"><span class="tline"><b class="tk">派单</b><span class="tcode num">AL…0012</span></span><span class="tsub">龙泉传输设备 · <span class="num">22:50</span> 超时未派</span></span>
+              <span class="ttag"><span class="tag warn">已超时</span></span>
+            </a></li>
+            <li><a class="todo-item" href="#">
+              <span class="ti"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M5.7 8.2 7.2 9.7 10.5 6.4"/></svg></span>
+              <span class="tbody"><span class="tline"><b class="tk">验收</b><span class="tcode num">WO…0010</span></span><span class="tsub">机房通信电源 · <span class="num">22:31</span> 已修复</span></span>
+              <span class="ttag"><span class="tag">待验收</span></span>
+            </a></li>
+            <li><a class="todo-item" href="#">
+              <span class="ti"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 4.7V8l2.3 1.5"/></svg></span>
+              <span class="tbody"><span class="tline"><b class="tk">交接班</b></span><span class="tsub">夜班交接准备 · 遗留问题 <span class="num">2</span> 项</span></span>
+              <span class="ttag"><span class="tag">23:00</span></span>
+            </a></li>
+          </ul>
+          <p class="todo-foot"><span>本班次 20:00 – 次日 08:00</span><span class="num">已办 5</span></p>
+        </div>
+      </section>
+
+      <div class="page-foot"><span class="rule"></span><span>电力通信网运维 · v0.1 · 内网部署</span><span>数据截至 <span class="num">2026-11-24 22:51:03</span></span></div>
+    </div>
+  </div>
+</body>
+</html>

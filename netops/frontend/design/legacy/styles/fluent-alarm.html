@@ -1,0 +1,145 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>告警监控 · Fluent</title><style>:root{--accent:#0067c0;--accent-h:#1975c5;--bg:#f3f3f3;--card:#fafafa;--line:#e5e5e5;--text:#1b1b1b;--text2:#5f5f5f;--hover:#f0f0f0;--sel:#e8e8e8;--danger:#c42b1c;--warn:#9d5d00;--ok:#0f7b0f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI',sans-serif;font-size:13px;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.bar{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(243,243,243,.86);backdrop-filter:blur(30px) saturate(1.4);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.icon{width:32px;height:32px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:var(--text2);cursor:pointer}
+.icon:hover{background:var(--hover)}
+.brand{font-size:13px;font-weight:600;margin-right:8px}
+.search{display:flex;align-items:center;gap:6px;height:32px;width:340px;padding:0 10px;background:#fff;border:1px solid #d6d6d6;border-bottom-color:#b8b8b8;border-radius:4px;color:var(--text2)}
+.search:focus-within{border-color:var(--accent);border-bottom-width:2px}
+.search input{border:0;outline:0;background:transparent;font:inherit;color:var(--text);width:100%}
+.sp{flex:1}
+.who{font-size:12px;color:var(--text2)}
+.ava{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px}
+.app{display:flex;min-height:calc(100vh - 48px)}
+.nav{width:240px;flex:0 0 240px;padding:8px}
+.nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:4px;color:var(--text);text-decoration:none;font-size:13px;position:relative}
+.nav a:hover{background:var(--hover)}
+.nav a.on{background:var(--sel);font-weight:600}
+.nav a.on:before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--accent)}
+.nav .sec{font-size:11px;color:var(--text2);padding:14px 10px 4px}
+main{flex:1;padding:20px 24px 40px;max-width:1180px}
+.ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',sans-serif;font-size:28px;font-weight:600;letter-spacing:-.2px}
+.ph .sub{font-size:12px;color:var(--text2);margin-bottom:6px}
+.ph .acts{margin-left:auto;display:flex;gap:8px}
+.btn{height:32px;padding:0 14px;border-radius:4px;border:1px solid #d6d6d6;border-bottom-color:#b8b8b8;background:#fdfdfd;font:inherit;font-size:13px;cursor:pointer;color:var(--text)}
+.btn:hover{background:#f5f5f5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-h)}
+.cmd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.seg{display:flex;border:1px solid #d6d6d6;border-radius:4px;overflow:hidden;background:#fff}
+.seg button{height:30px;padding:0 12px;border:0;background:transparent;font:inherit;font-size:12px;color:var(--text);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--sel);font-weight:600}
+.sel-filter{height:30px;padding:0 28px 0 10px;border:1px solid #d6d6d6;border-radius:4px;background:#fff;font:inherit;font-size:12px;color:var(--text)}
+.cmd .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{height:38px;text-align:left;font-size:12px;font-weight:600;color:var(--text2);padding:0 12px;border-bottom:1px solid var(--line);background:#f7f7f7;white-space:nowrap}
+td{height:40px;padding:0 12px;border-bottom:1px solid #ededed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+tbody tr:hover td{background:#f5f5f5}
+tbody tr.sel td{background:#eef4fb}
+.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.lv{display:inline-flex;align-items:center;gap:7px}
+.lv i{width:8px;height:8px;border-radius:2px;display:block}
+.lv.crit{color:var(--danger)}.lv.crit i{background:var(--danger)}
+.lv.major{color:var(--warn)}.lv.major i{background:#c77700}
+.lv.minor{color:#7a6400}.lv.minor i{background:#c9a227}
+.lv.info{color:var(--text2)}.lv.info i{background:#9a9a9a}
+.st{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:4px;border:1px solid #e0e0e0;background:#fff;font-size:12px}
+.st b{width:6px;height:6px;border-radius:50%;display:block}
+.st.pending b{background:#c77700}.st.proc b{background:var(--accent)}.st.accept b{background:var(--ok)}.st.closed b{background:#9a9a9a}
+.foot{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;font-size:12px;color:var(--text2)}
+.pg{margin-left:auto;display:flex;gap:2px}
+.pg button{min-width:28px;height:28px;border:1px solid transparent;background:transparent;border-radius:4px;font:inherit;font-size:12px;color:var(--text2);cursor:pointer}
+.pg button:hover{background:var(--hover);border-color:var(--line)}
+.pg button.on{background:var(--sel);color:var(--text);font-weight:600}</style></head><body>
+<header class="bar"><button class="icon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></button>
+<div class="brand"><span style="display:inline-flex;gap:2px;margin-right:8px;vertical-align:-3px"><i style="width:7px;height:7px;background:#0067c0;border-radius:1px"></i><i style="width:7px;height:7px;background:#4cc2ff;border-radius:1px"></i><i style="width:7px;height:7px;background:#00b294;border-radius:1px"></i><i style="width:7px;height:7px;background:#ffb900;border-radius:1px"></i></span>电力通信网运维</div>
+<div class="search"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.2"/><path d="M10.4 10.4 13.5 13.5"/></svg><input placeholder="搜索告警编号、设备编码、工单号"></div><div class="sp"></div>
+<span class="who">王值班 · 值班员</span><div class="ava">王</div></header>
+<div class="app"><nav class="nav">
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 8 3l5.5 4.5V13h-4V9.8h-3V13h-4z"/></svg>工作台</a>
+  <a class="on" href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6a3.9 3.9 0 0 0-3.9 3.9v2.6L2.9 11.5h10.2L11.9 9.1V6.5A3.9 3.9 0 0 0 8 2.6z"/><path d="M6.4 12.9a1.7 1.7 0 0 0 3.2 0"/></svg>告警监控</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5h6v2.2H5zM3.5 4.7h9v8.8h-9z"/><path d="M5.5 7.4h5M5.5 9.6h5"/></svg>工单管理</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg>站点与设备</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13V3.4"/><path d="M5.2 13V8.4M8 13V5.6M10.8 13V9.8M13.4 13V6.8"/></svg>统计报表</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h4.2c.7 0 1.3.6 1.3 1.3v8.3H4.3A1.3 1.3 0 0 1 3 11.5z"/><path d="M13 3.2H8.8c-.7 0-1.3.6-1.3 1.3v8.3h4.2A1.3 1.3 0 0 1 13 11.5z"/></svg>规程问答</a>
+  <a href="#"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.1"/><path d="M8 2.6v1.5M8 11.9v1.5M2.6 8h1.5M11.9 8h1.5M4.2 4.2l1.1 1.1M10.7 10.7l1.1 1.1M11.8 4.2l-1.1 1.1M5.3 10.7l-1.1 1.1"/></svg>系统管理</a>
+</nav><main>
+<div class="ph"><h1>告警监控</h1><div class="sub">近 24 小时 128 条 · 紧急 6 条 · 未建单 2 条</div>
+<div class="acts"><button class="btn">导出</button><button class="btn primary">新建工单</button></div></div>
+<div class="cmd"><div class="seg"><button class="on">全部级别</button><button>紧急</button><button>重要</button><button>次要</button><button>提示</button></div>
+<select class="sel-filter"><option>全部状态</option><option>待派单</option><option>处理中</option><option>待验收</option></select>
+<select class="sel-filter"><option>近 24 小时</option><option>近 7 天</option><option>本月</option></select>
+<div class="sp"></div><button class="btn">刷新</button></div>
+<div class="card"><table><colgroup><col style="width:36px"><col style="width:138px"><col style="width:84px"><col style="width:186px"><col style="width:92px"><col style="width:86px"><col style="width:104px"><col style="width:140px"><col style="width:96px"></colgroup>
+<thead><tr><th></th><th>告警编号</th><th>级别</th><th>设备</th><th>告警类型</th><th>发生时间</th><th>状态</th><th>工单号</th><th style="text-align:right">操作</th></tr></thead><tbody>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120012</td>
+<td><span class="lv crit"><i></i>紧急</span></td>
+<td>龙泉传输设备 <span class="mono">SDH-001</span></td>
+<td>链路中断</td><td class="mono">22:50:12</td>
+<td><span class="st pending"><b></b>待派单</span></td>
+<td class="mono">WO20264120012</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120011</td>
+<td><span class="lv major"><i></i>重要</span></td>
+<td>双流传输设备 <span class="mono">SDH-002</span></td>
+<td>收无光</td><td class="mono">22:51:03</td>
+<td><span class="st proc"><b></b>处理中</span></td>
+<td class="mono">WO20264120011</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr class="sel"><td><input type="checkbox" checked></td>
+<td class="mono">AL20261124120010</td>
+<td><span class="lv crit"><i></i>紧急</span></td>
+<td>机房通信电源 <span class="mono">PWR-001</span></td>
+<td>交流失电</td><td class="mono">22:31:47</td>
+<td><span class="st accept"><b></b>待验收</span></td>
+<td class="mono">WO20264120010</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120009</td>
+<td><span class="lv minor"><i></i>次要</span></td>
+<td>龙泉交换机 <span class="mono">SW-001</span></td>
+<td>端口环回</td><td class="mono">22:14:05</td>
+<td><span class="st closed"><b></b>已关闭</span></td>
+<td class="mono">WO20264120009</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120008</td>
+<td><span class="lv info"><i></i>提示</span></td>
+<td>机房光线路终端 <span class="mono">OLT-001</span></td>
+<td>设备高温</td><td class="mono">21:58:33</td>
+<td><span class="st proc"><b></b>处理中</span></td>
+<td class="mono">WO20264120008</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120007</td>
+<td><span class="lv major"><i></i>重要</span></td>
+<td>双流路由器 <span class="mono">RT-001</span></td>
+<td>链路中断</td><td class="mono">21:40:19</td>
+<td><span class="st pending"><b></b>待派单</span></td>
+<td class="mono">WO20264120007</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120006</td>
+<td><span class="lv minor"><i></i>次要</span></td>
+<td>龙泉传输设备 <span class="mono">SDH-001</span></td>
+<td>误码超限</td><td class="mono">20:12:58</td>
+<td><span class="st closed"><b></b>已关闭</span></td>
+<td class="mono">WO20264120006</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+<tr><td><input type="checkbox"></td>
+<td class="mono">AL20261124120005</td>
+<td><span class="lv info"><i></i>提示</span></td>
+<td>机房通信电源 <span class="mono">PWR-001</span></td>
+<td>蓄电池欠压</td><td class="mono">19:47:02</td>
+<td><span class="st closed"><b></b>已恢复</span></td>
+<td class="mono">WO20264120005</td>
+<td style="text-align:right"><button class="btn" style="height:26px;padding:0 10px;font-size:12px">详情</button></td></tr>
+</tbody></table>
+<div class="foot"><span>第 1–8 条，共 128 条</span><div class="pg"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>16</button><button>›</button></div></div>
+</div></main></div></body></html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>登录 · Aero 正统版 v4</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:12px/1.5 "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:#16202b;-webkit-font-smoothing:antialiased;background:#08141f}
+.wall{position:fixed;inset:0;z-index:0;background:radial-gradient(1300px 780px at 50% 112%,rgba(160,240,228,.62),rgba(52,140,155,.26) 40%,transparent 68%),radial-gradient(860px 520px at 14% 6%,rgba(78,142,198,.50),transparent 60%),radial-gradient(700px 480px at 88% 22%,rgba(60,110,175,.34),transparent 62%),linear-gradient(180deg,#08182a 0%,#0c2a44 38%,#0f4a5c 70%,#187076 100%)}
+.wall::after{content:"";position:absolute;inset:-12%;background:linear-gradient(103deg,transparent 20%,rgba(170,210,245,.10) 32%,rgba(210,240,255,.17) 42%,transparent 56%),linear-gradient(97deg,transparent 58%,rgba(130,205,200,.11) 70%,transparent 82%)}
+/* 窗后的亮带与光斑：玻璃要有东西可折射，否则看起来只是灰板 */
+.struct{position:fixed;inset:0;z-index:1;pointer-events:none}
+.struct::before{content:"";position:absolute;left:-8%;top:36%;width:116%;height:19%;transform:rotate(-9deg);background:linear-gradient(180deg,transparent,rgba(196,238,255,.40) 30%,rgba(232,250,255,.60) 50%,rgba(196,238,255,.34) 70%,transparent);filter:blur(3px)}
+.struct::after{content:"";position:absolute;left:50%;top:50%;width:860px;height:540px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(220,250,255,.55),rgba(120,205,225,.20) 54%,transparent 76%)}
+.vign{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 220px 80px rgba(0,0,0,.55)}
+.win{position:absolute;z-index:4;left:50%;top:45%;transform:translate(-50%,-50%);width:466px;border-radius:6px;background:rgba(193,214,236,.36);-webkit-backdrop-filter:blur(32px) saturate(205%) brightness(1.08);backdrop-filter:blur(32px) saturate(205%) brightness(1.08);border:1px solid rgba(255,255,255,.72);box-shadow:0 0 0 1px rgba(20,40,60,.30),inset 0 1px 0 rgba(255,255,255,1),inset 0 0 0 1px rgba(255,255,255,.30),inset 0 -52px 64px -40px rgba(8,26,44,.46),inset 0 0 0 .5px rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.4),0 14px 34px -6px rgba(0,0,0,.60),0 40px 100px -22px rgba(0,0,0,.55),0 0 120px -16px rgba(120,190,255,.60)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.win{background:#e9eff6}}
+.win::before{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;z-index:6;background:linear-gradient(101deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.20) 13%,rgba(255,255,255,0) 31%),linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 15%),radial-gradient(140% 28% at 28% -6%,rgba(255,255,255,.42),transparent 62%)}
+.titlebar{position:relative;height:30px;display:flex;align-items:center;gap:7px;padding-left:9px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,rgba(140,175,208,.70) 0%,rgba(78,116,155,.76) 46%,rgba(104,142,180,.66) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(10,25,42,.32),0 1px 0 rgba(0,0,0,.22)}
+.ico{width:16px;height:16px;border-radius:2px;flex:0 0 16px;position:relative;background:linear-gradient(180deg,#6cb6f5,#0f4c8c);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.55)}
+.ico::after{content:"";position:absolute;left:4px;right:4px;top:7px;height:3px;border-radius:1px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.5))}
+.ttl{font-size:12px;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.68),0 0 10px rgba(0,0,0,.45),0 0 2px rgba(0,0,0,.6)}
+.wbtn{position:absolute;top:0;height:20px;display:grid;place-items:center}
+.wbtn.glass{width:29px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08));border-left:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px rgba(12,30,50,.10)}
+.wbtn.glass:hover{background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.26))}
+.min{right:74px}.max{right:45px}
+.min::before{content:"";width:9px;height:2px;background:#f2f8fd;box-shadow:0 1px 1px rgba(0,0,0,.6)}
+.max::before{content:"";width:9px;height:8px;border:1px solid #f2f8fd;border-top-width:2px;box-shadow:0 1px 1px rgba(0,0,0,.55)}
+.close{right:0;width:45px;height:21px;border-radius:0 6px 0 0;background:linear-gradient(180deg,#f08a75 0%,#d0473a 44%,#a72a1e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.26),0 0 0 1px rgba(120,30,20,.4)}
+.close:hover{background:linear-gradient(180deg,#f79a86 0%,#e0574a 44%,#b63426 100%)}
+.close::before,.close::after{content:"";position:absolute;width:11px;height:1.6px;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.55)}
+.close::before{transform:rotate(45deg)}.close::after{transform:rotate(-45deg)}
+.menubar{height:22px;display:flex;align-items:center;gap:2px;padding:0 6px;background:linear-gradient(180deg,rgba(240,247,253,.66),rgba(210,226,241,.48));border-top:1px solid rgba(255,255,255,.55);border-bottom:1px solid rgba(130,160,190,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);font-size:12px;color:#1b2836}
+.menubar span{padding:2px 8px;border-radius:2px;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.menubar span:hover{background:linear-gradient(180deg,rgba(206,229,250,.98),rgba(163,203,238,.9));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 0 0 1px rgba(88,128,172,.55)}
+.client{padding:18px 22px 16px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 46%,rgba(210,228,244,.14))}
+.lead{color:#2f3d4c;margin-bottom:14px;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.field{margin-bottom:11px}
+.field label{display:block;margin-bottom:4px;color:#2f3d4c;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+.ctl{width:100%;height:30px;padding:0 9px;font:inherit;color:#16202b;background:rgba(255,255,255,.96);border:1px solid rgba(96,124,152,.72);border-radius:2px;outline:none;box-shadow:inset 0 1px 2px rgba(16,24,40,.18),0 1px 0 rgba(255,255,255,.9);transition:border-color .12s,box-shadow .12s}
+.ctl:focus{border-color:#3d7fbe;box-shadow:inset 0 1px 2px rgba(26,91,168,.2),0 0 0 2px rgba(92,160,220,.38)}
+.ctl::placeholder{color:#8e9cac}
+.row{display:flex;gap:8px}.row .ctl{flex:1}
+.captcha{flex:0 0 108px;width:108px;height:30px;border-radius:2px;border:1px solid rgba(96,124,152,.72);background:linear-gradient(180deg,#f9fcfe,#e2ebf4);box-shadow:inset 0 1px 2px rgba(16,24,40,.14),0 1px 0 rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:600 14px/1 "Consolas",monospace;letter-spacing:4px;color:#22303f}
+.btn{width:100%;height:33px;margin-top:6px;cursor:pointer;color:#fff;font:600 12.5px/1 inherit;letter-spacing:.08em;border:1px solid #0b3160;border-radius:3px;background:linear-gradient(180deg,#4f98e0 0%,#1c60aa 48%,#114a86 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2),inset 0 -10px 14px -10px rgba(0,0,0,.42),0 1px 2px rgba(0,0,0,.42);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.btn:hover{background:linear-gradient(180deg,#5fa4ea 0%,#2569b6 48%,#16579b 100%)}
+.btn:active{background:linear-gradient(180deg,#15508c 0%,#1c60aa 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.12)}
+.hint{display:flex;gap:14px;margin-top:11px;color:#2f3d4c}
+.hint a{color:#0d4270;text-decoration:none;border-bottom:1px dotted rgba(13,66,112,.5)}
+.hint a:hover{color:#06305a}
+.statusbar{height:24px;display:flex;align-items:center;gap:8px;padding:0 10px;border-top:1px solid rgba(255,255,255,.42);border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.38));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(10,30,50,.14);color:#46566a;font-size:11px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.pip{width:6px;height:6px;border-radius:50%;background:#2f9e4a;box-shadow:0 0 0 2px rgba(47,158,74,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+.right{margin-left:auto;font-family:"Consolas",monospace}
+.taskbar{position:fixed;left:0;right:0;bottom:0;height:42px;z-index:8;display:flex;align-items:center;padding-left:6px;background:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(222,236,248,.18) 9%,rgba(52,74,96,.46) 47%,rgba(24,40,58,.60) 100%);-webkit-backdrop-filter:blur(22px) saturate(165%);backdrop-filter:blur(22px) saturate(165%);border-top:1px solid rgba(255,255,255,.60);box-shadow:inset 0 1px 0 rgba(255,255,255,.60),0 -1px 0 rgba(0,0,0,.35),0 -12px 34px rgba(0,0,0,.40)}
+.orb{position:relative;width:48px;height:40px;margin-right:9px;flex:0 0 48px;display:grid;place-items:center}
+.orb::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#e6f6ff 0%,#8cc6f4 24%,#3891d8 52%,#14548c 78%,#082a4f 100%);box-shadow:0 0 16px rgba(130,200,255,.85),0 0 40px rgba(80,160,240,.5),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -2px 5px rgba(0,18,46,.6);border:1px solid rgba(255,255,255,.6)}
+.orb .flag{position:relative;width:16px;height:16px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.6px;z-index:2}
+.orb .flag i{background:linear-gradient(180deg,#fff,#dceaf7);border-radius:.5px;box-shadow:0 0 3px rgba(255,255,255,.95),0 0 7px rgba(150,210,255,.85)}
+.tb-btn{width:38px;height:34px;margin-right:3px;border-radius:3px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 60%,rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.tb-btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,.24));border-color:rgba(255,255,255,.55)}
+.tb-btn.active{background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(200,225,250,.38));border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 9px rgba(140,200,255,.5)}
+.tb-btn i{width:18px;height:18px;border-radius:2px;display:block}
+.g1{background:linear-gradient(180deg,#7fc4f5,#155e9e)}.g2{background:linear-gradient(180deg,#9fd8a0,#2b7a3e)}.g3{background:linear-gradient(180deg,#f2c46a,#a06016)}.g4{background:linear-gradient(180deg,#d59be0,#6a3a86)}
+.clock{margin-left:auto;margin-right:9px;text-align:right;color:#eef6fd;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.45)}
+.clock b{display:block;font-weight:400;font-size:12px;font-family:"Consolas",monospace}
+.clock span{font-size:11px;opacity:.92}
+.peek{width:6px;height:42px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.22));border-left:1px solid rgba(255,255,255,.24)}
+</style>
+</head>
+<body>
+<div class="wall"></div><div class="struct"></div><div class="vign"></div>
+<div class="win">
+  <div class="titlebar"><span class="ico"></span><span class="ttl">电力通信网络运维系统</span><span class="wbtn glass min"></span><span class="wbtn glass max"></span><span class="wbtn close"></span></div>
+  <div class="menubar"><span>文件</span><span>编辑</span><span>视图</span><span>工具</span><span>帮助</span></div>
+  <div class="client">
+    <div class="lead">内网部署 · 请使用运维账号登录</div>
+    <div class="field"><label>账号</label><input class="ctl" value="duty" placeholder="用户名"></div>
+    <div class="field"><label>密码</label><input class="ctl" type="password" value="123456" placeholder="密码"></div>
+    <div class="field"><label>验证码</label><div class="row"><input class="ctl" placeholder="输入右侧 4 位字符"><div class="captcha">G8WV</div></div></div>
+    <button class="btn">登 录</button>
+    <div class="hint"><a href="#">注册账号</a><a href="#">切换账号</a></div>
+  </div>
+  <div class="statusbar"><i class="pip"></i><b style="font-weight:400;color:#38485a">服务正常</b><span>| 数据库 已连接 · 模型服务 就绪</span><span class="right">10.20.30.11 · v0.1</span></div>
+</div>
+<div class="taskbar"><div class="orb"><div class="flag"><i></i><i></i><i></i><i></i></div></div><div class="tb-btn active"><i class="g1"></i></div><div class="tb-btn"><i class="g2"></i></div><div class="tb-btn"><i class="g3"></i></div><div class="tb-btn"><i class="g4"></i></div><div class="clock"><b>23:12</b><span>2026/11/24</span></div><div class="peek"></div></div>
+</body>
+</html>

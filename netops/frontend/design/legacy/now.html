@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>现在规定的界面 · 规范</title>
+<style>
+  :root{
+    --bg:#eef1f5;
+    --text:#1b2430; --text2:#4a5765; --text3:#7b8794;
+    --line:#dfe4ea; --line-dark:#c9d1da; --line-soft:#e6eaef;
+    --primary:#1a5ba8; --primary-dark:#134580;
+    --crit:#d92d20; --major:#e8590c; --minor:#ca8a04; --info:#64748b;
+    --mono:"Consolas","Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:13px/1.6 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 24px 56px}
+  .top{display:flex;align-items:flex-end;gap:16px;border-bottom:2px solid var(--primary);padding-bottom:10px}
+  h1{font-size:22px;letter-spacing:.02em}
+  .ver{margin-left:auto;font:11px/1.7 var(--mono);color:var(--text3);text-align:right}
+  .lede{color:var(--text2);margin:12px 0 8px;max-width:880px}
+  h2{font-size:14px;margin:28px 0 10px;padding-left:9px;border-left:3px solid var(--primary);line-height:1.1}
+  .h2sub{font-size:12px;color:var(--text3);margin:-4px 0 10px;padding-left:12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 0 rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06)}
+  .card-h{padding:8px 12px;font-size:12px;color:var(--text2);font-weight:600;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f7f9fc,#eef2f7)}
+  .card-b{padding:12px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{background:linear-gradient(180deg,#f7f9fc,#eef2f7);border-bottom:1px solid var(--line-dark);color:var(--text2);font-weight:600;text-align:left;padding:9px 12px;font-size:12px;white-space:nowrap}
+  td{padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:nth-child(even) td{background:#fcfdfe}
+  a{color:var(--primary);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:11.5px;background:#f3f6f9;border:1px solid var(--line-soft);border-radius:2px;padding:0 4px;color:#24405f}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  dl.kv{font-size:12.5px}
+  dl.kv > div{display:flex;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line-soft)}
+  dl.kv > div:last-child{border-bottom:0}
+  dl.kv dt{flex:0 0 92px;color:var(--text3);font-size:12px}
+  dl.kv dd{flex:1;color:var(--text2);word-break:break-word}
+  .sw{display:flex;flex-wrap:wrap;gap:9px}
+  .sw span{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:3px;padding:5px 9px 5px 5px;font:11px/1 var(--mono);color:var(--text2)}
+  .sw i{width:14px;height:14px;border-radius:2px;border:1px solid rgba(0,0,0,.14);flex:0 0 14px}
+  ul.bans,ul.checks{list-style:none;font-size:12.5px;color:var(--text2)}
+  ul.bans li,ul.checks li{position:relative;padding:4px 0 4px 16px}
+  ul.bans li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--crit);border-radius:50%}
+  ul.checks li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:#2e7d43;border-radius:50%}
+  .note{margin-top:12px;padding:12px 14px;background:#f4f8fd;border:1px solid #d7e3f2;border-left:3px solid var(--primary);border-radius:3px;color:var(--text2);font-size:12.5px}
+  .foot{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--text3);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>现在规定的界面</h1>
+    <div class="ver">规范 v5 · 2026-12-05<br>同步源：alarm-list.html + login-aero.html</div>
+  </div>
+  <p class="lede">这一页写的是规矩，不是样张：照它做就对了。一句话——<b>列表与工作台用它（工业浅灰）</b>，<b>只有登录页用深色玻璃</b>；<code>styles/</code> 下那三页亮色 Aero 降为对照，不进主链路。</p>
+
+  <h2>一 · 三个页面对应三个文件</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th style="width:100px">页面</th><th style="width:286px">文件</th><th style="width:176px">血统</th><th>定稿要点</th></tr></thead>
+      <tbody>
+        <tr><td>值班员登录</td><td><a href="login-aero.html">login-aero.html</a></td><td>深色玻璃（Aero 暗版）</td><td>420px 毛玻璃窗口、标题栏 + 表单 + 图形验证码，仅 3 个字段</td></tr>
+        <tr><td>工作台</td><td><a href="workbench.html">workbench.html</a></td><td>工业浅灰</td><td>5 格 KPI + 6 个快捷入口 + 左「最近告警」右「今日待办」，一屏装下</td></tr>
+        <tr><td>告警监控</td><td><a href="alarm-list.html">alarm-list.html</a></td><td>工业浅灰</td><td>行高 34px、左右内距 12px、一屏 10 行、行内「派单 / 验收」，这张是配色与密度的基准</td></tr>
+        <tr><td>对照样张（不进主链路）</td><td><a href="styles/aero-login.html">styles/aero-login.html</a> · <a href="styles/aero-home.html">aero-home</a> · <a href="styles/aero-alarm.html">aero-alarm</a></td><td>亮色 Aero（天空蓝）</td><td>共用 <code>styles/aero-tokens.css</code>，只留着做对照与备选</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>二 · 工业浅灰：列表与工作台共用的一套配方</h2>
+  <p class="h2sub">下面每个值都能在 alarm-list.html 的 <code>:root</code> 里逐字找到，workbench.html 已逐项对齐</p>
+  <div class="grid3">
+    <div class="card"><div class="card-h">底、线、面板</div><div class="card-b"><dl class="kv">
+      <div><dt>页面底</dt><dd><code>#eef1f5</code></dd></div>
+      <div><dt>面板</dt><dd><code>#fff</code> + 1px <code>#dfe4ea</code>，圆角 <b>4px</b></dd></div>
+      <div><dt>分隔线</dt><dd><code>#dfe4ea</code> / 深 <code>#c9d1da</code> / 浅 <code>#e6eaef</code></dd></div>
+      <div><dt>表格</dt><dd>偶数行 <code>#fcfdfe</code>；hover <code>#f7fafd→#f1f6fb</code></dd></div>
+      <div><dt>投影</dt><dd><code>0 1px 3px rgba(16,24,40,.06)</code>，只有面板一层</dd></div>
+    </dl></div></div>
+    <div class="card"><div class="card-h">侧栏与主色</div><div class="card-b"><dl class="kv">
+      <div><dt>侧栏</dt><dd>宽 <b>200px</b>，<code>linear-gradient(180deg,#232c38,#1a222c)</code></dd></div>
+      <div><dt>顶栏</dt><dd>brand 高 <b>52px</b>，导航项 <b>34px</b>，选中态主色竖条 + <code>#1a5ba8</code></dd></div>
+      <div><dt>主色</dt><dd><code>#1a5ba8</code>，按下 <code>#134580</code></dd></div>
+      <div><dt>级别</dt><dd>紧急 <code>#d92d20</code> · 重要 <code>#e8590c</code> · 次要 <code>#ca8a04</code> · 提示 <code>#64748b</code></dd></div>
+      <div><dt>状态</dt><dd>待派单 / 处理中 / 待验收 / 已关闭 四套描边小标签，1px 描边不上色块</dd></div>
+    </dl></div></div>
+    <div class="card"><div class="card-h">字、数字、圆角、交互</div><div class="card-b"><dl class="kv">
+      <div><dt>正文</dt><dd>13px/1.5，微软雅黑 UI；表头 12px</dd></div>
+      <div><dt>数字</dt><dd>Consolas + <code>tabular-nums</code>，编号与时刻必须等宽对齐</dd></div>
+      <div><dt>圆角</dt><dd>2–4px；只有头像与级别圆点是圆形</dd></div>
+      <div><dt>hover</dt><dd>换底色，<b>不位移不变形</b>（没有放大、没有浮起）</dd></div>
+      <div><dt>focus</dt><dd><code>0 0 0 2px rgba(74,134,200,.30)</code>，键盘走一遍要看得见</dd></div>
+    </dl></div></div>
+  </div>
+
+  <h2>三 · 深色玻璃：只给登录页</h2>
+  <p class="h2sub">值取自 login-aero.html；进系统之后一律不用这套</p>
+  <div class="card"><div class="card-b"><dl class="kv">
+    <div><dt>窗口</dt><dd>宽 <b>420px</b>，圆角 <b>6px</b>，底 <code>rgba(248,251,255,.70)</code> 加 <code>backdrop-filter:blur(18px) saturate(150%)</code>，边框 <code>rgba(255,255,255,.72)</code></dd></div>
+    <div><dt>投影</dt><dd>内高光 <code>inset 0 1px 0 rgba(255,255,255,.95)</code> 加 <code>0 18px 44px -10px rgba(0,0,0,.62)</code> 加 <code>0 40px 90px -30px rgba(0,0,0,.55)</code></dd></div>
+    <div><dt>背景</dt><dd><code>linear-gradient(158deg,#101c29,#16283b 46%,#0b1219)</code> 加两团冷光径向、极淡机柜网纹（1px 与 3px 交替的重复线，<code>mask-image</code> 收边）、三束斜光 <code>blur(2px)</code> 与 <code>blur(3px)</code></dd></div>
+    <div><dt>标题栏</dt><dd><code>linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.16))</code>，圆角 <code>6px 6px 0 0</code>，左侧 22px 蓝色方块标</dd></div>
+    <div><dt>控件</dt><dd>输入高 <b>32px</b>、圆角 3px、底 <code>rgba(255,255,255,.86)</code>；主按钮高 <b>34px</b>，<code>#2a72c4</code> 到 <code>#14508f</code>，字 13px 600</dd></div>
+    <div><dt>降级</dt><dd>不支持毛玻璃时用 <code>@supports not</code> 退回 <code>#f2f6fa</code> 实色，字必须清楚</dd></div>
+  </dl></div></div>
+
+  <h2>四 · 色板</h2>
+  <p class="h2sub">这三页只认下面这些值，不再引入新色</p>
+  <div class="card"><div class="card-b"><div class="sw">
+    <span><i style="background:#eef1f5"></i>#eef1f5</span>
+    <span><i style="background:#ffffff"></i>#ffffff</span>
+    <span><i style="background:#dfe4ea"></i>#dfe4ea</span>
+    <span><i style="background:#232c38"></i>#232c38</span>
+    <span><i style="background:#1a5ba8"></i>#1a5ba8</span>
+    <span><i style="background:#134580"></i>#134580</span>
+    <span><i style="background:#d92d20"></i>#d92d20</span>
+    <span><i style="background:#e8590c"></i>#e8590c</span>
+    <span><i style="background:#ca8a04"></i>#ca8a04</span>
+    <span><i style="background:#64748b"></i>#64748b</span>
+    <span><i style="background:#101c29"></i>#101c29 登录底</span>
+    <span><i style="background:#f2f6fa"></i>#f2f6fa 玻璃降级</span>
+  </div></div></div>
+
+  <h2>五 · 禁令与复核</h2>
+  <div class="grid2">
+    <div class="card"><div class="card-h">不要做</div><div class="card-b"><ul class="bans">
+      <li>把深色玻璃搬进列表页或工作台（登录以外不出深色底）</li>
+      <li>大圆角：超过 6px 的圆角只允许出现在登录窗口与头像</li>
+      <li>在列表与工作台上用 backdrop-filter 或天空蓝渐变底</li>
+      <li>用等宽字体排中文（Consolas 只排编号、时刻、版本号）</li>
+      <li>给表格加位移或缩放的 hover（换底色就够）</li>
+      <li>外链 CDN、位图图标、任何脚本标签：双击就要能开</li>
+      <li>高饱和霓虹、发光描边、彩色投影</li>
+    </ul></div></div>
+    <div class="card"><div class="card-h">每次交付前跑一遍</div><div class="card-b"><ul class="checks">
+      <li>1440x900 与 1280x900 下 scrollWidth 等于 clientWidth，scrollHeight 等于 900</li>
+      <li>grep 归零：http、script 标签、img 标签、url(、@import</li>
+      <li>三个页面的 KPI 同口径：128 / 6 / 11 / 1 / 1.4 小时</li>
+      <li>级别颜色、状态标签三套样式与 alarm-list.html 逐字一致</li>
+      <li>键盘 Tab 走一遍，每个可聚焦控件的 focus 都看得见</li>
+      <li>截图存档，一屏之内不出现滚动条</li>
+    </ul></div></div>
+  </div>
+
+  <h2>六 · 为什么登录是深色、其余是浅灰</h2>
+  <div class="card"><div class="card-b">
+    <p style="font-size:12.5px;color:var(--text2)">登录只有一屏一个卡片，深底才托得住那层毛玻璃和几束冷光；进了系统是连续几小时盯着的表格，浅灰底在投影和远程桌面上更稳，12px 密排也压得住。所以两套不许混：不要给登录页加浅灰，也不要把深色玻璃搬到列表页。</p>
+    <div class="note">改色只改一处：先动 alarm-list.html 的 :root，再把同名变量抄到 workbench.html；登录页的深色值单独维护，改完把这一页的数值同步一遍。</div>
+  </div></div>
+
+  <div class="foot">规范 v5 · 2026-12-05 · 基准：alarm-list.html（列表）· workbench.html（工作台）· login-aero.html（登录）</div>
+</div>
+</body>
+</html>

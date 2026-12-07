@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>告警监控 · 样张</title>
+<style>
+  :root{
+    --bg:#eef1f5;
+    --text:#1b2430; --text2:#4a5765; --text3:#7b8794;
+    --line:#dfe4ea; --line-dark:#c9d1da; --line-soft:#e6eaef;
+    --primary:#1a5ba8; --primary-dark:#134580;
+    --crit:#d92d20; --major:#e8590c; --minor:#ca8a04; --info:#64748b;
+    --mono:"Consolas","Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font:13px/1.5 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text); background:var(--bg);
+    display:flex; -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:0}
+
+  /* ---------- 深色侧栏：渐变 + 内侧高光 + 亮边 ---------- */
+  .sidebar{
+    width:200px; flex:0 0 200px; height:100vh;
+    background:linear-gradient(180deg,#232c38 0%,#1a222c 100%);
+    border-right:1px solid #0e141a;
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.05);
+    display:flex; flex-direction:column;
+  }
+  .brand{
+    height:52px; display:flex; align-items:center; gap:8px; padding:0 14px;
+    border-bottom:1px solid rgba(255,255,255,.07);
+    box-shadow:0 1px 0 rgba(0,0,0,.35);
+    color:#e7edf5; font-size:14px; font-weight:600;
+  }
+  .brand i{
+    width:18px;height:18px;border-radius:3px;
+    background:linear-gradient(180deg,#3f8ae0,#1f5fa8);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.4);
+  }
+  .nav{padding:10px 0; flex:1}
+  .nav-item{
+    position:relative; height:34px; display:flex; align-items:center;
+    padding:0 14px 0 16px; color:#a9b6c6; font-size:13px; cursor:pointer;
+  }
+  .nav-item:hover{color:#dbe4ee; background:rgba(255,255,255,.04)}
+  .nav-item.on{
+    color:#fff;
+    background:linear-gradient(180deg,#2e3a49 0%,#27323f 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.25);
+  }
+  .nav-item.on::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,#5aa6ec,#2f74bd);
+    box-shadow:0 0 6px rgba(90,166,236,.5);
+  }
+  .side-foot{padding:10px 14px; color:#6d7c8d; font-size:11px; border-top:1px solid rgba(255,255,255,.06)}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1; display:flex; flex-direction:column; min-width:0; height:100vh}
+  .topbar{
+    height:52px; flex:0 0 52px; display:flex; align-items:center; gap:14px;
+    padding:0 18px;
+    background:linear-gradient(180deg,#fff 0%,#fafbfc 100%);
+    border-bottom:1px solid var(--line-dark);
+    box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(16,24,40,.06);
+  }
+  .crumb{color:var(--text3); font-size:12px}
+  .crumb b{color:var(--text); font-weight:600; font-size:13px}
+  .spacer{flex:1}
+  .who{display:flex; align-items:center; gap:8px; color:var(--text2); font-size:12px}
+  .avatar{
+    width:24px;height:24px;border-radius:50%;
+    background:linear-gradient(180deg,#f2f5f9,#dbe2ea);
+    border:1px solid #c2cbd5;
+    box-shadow:inset 0 1px 0 #fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#4a5765;
+  }
+
+  .content{padding:14px 18px 18px; overflow:auto; flex:1}
+
+  /* 统计条：一条线，不是一堆卡片 */
+  .statbar{
+    display:flex; align-items:stretch; margin-bottom:12px;
+    background:linear-gradient(180deg,#fff,#fbfcfd);
+    border:1px solid var(--line); border-bottom-color:var(--line-dark);
+    border-radius:4px;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.04);
+  }
+  .stat{flex:1; padding:9px 14px; border-right:1px solid var(--line-soft);
+        box-shadow:1px 0 0 #fff inset}
+  .stat:last-child{border-right:0; box-shadow:none}
+  .stat .k{color:var(--text3); font-size:11px; margin-bottom:2px}
+  .stat .v{font-size:19px; font-weight:600; font-family:var(--mono); font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px; font-weight:400; color:var(--text3); margin-left:4px; font-family:inherit}
+
+  /* ---------- 凹槽：筛选条 ---------- */
+  .well{
+    display:flex; align-items:center; gap:10px; padding:9px 12px; margin-bottom:12px;
+    background:linear-gradient(180deg,#f3f6f9 0%,#fbfcfd 100%);
+    border:1px solid #d5dbe2; border-radius:3px;
+    box-shadow:inset 0 1px 2px rgba(16,24,40,.09),inset 0 -1px 0 rgba(255,255,255,.7);
+  }
+  .lab{color:var(--text3); font-size:12px}
+  .input, .select{
+    height:28px; padding:0 8px; font:inherit; color:var(--text); background:#fff;
+    border:1px solid #cbd3dc; border-radius:3px;
+    box-shadow:inset 0 1px 2px rgba(16,24,40,.07),0 1px 0 rgba(255,255,255,.9);
+    outline:none;
+  }
+  .input:focus,.select:focus{border-color:#7ba7d8; box-shadow:inset 0 1px 2px rgba(26,91,168,.14),0 0 0 2px rgba(26,91,168,.12)}
+  .input::placeholder{color:#a3adb9}
+
+  /* ---------- 凸起按钮 ---------- */
+  .btn{
+    height:28px; padding:0 12px; font:inherit; font-size:12px; color:#2b3644; cursor:pointer;
+    background:linear-gradient(180deg,#fdfefe 0%,#eef1f5 100%);
+    border:1px solid #cbd3dc; border-radius:3px;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.06);
+  }
+  .btn:hover{background:linear-gradient(180deg,#fff,#f3f6f9)}
+  .btn:active{
+    background:linear-gradient(180deg,#e9edf2,#f6f8fa);
+    box-shadow:inset 0 1px 2px rgba(16,24,40,.16);
+  }
+  .btn-primary{
+    color:#fff; border-color:#0f3c6e;
+    background:linear-gradient(180deg,#1f66b8 0%,#14508f 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(16,24,40,.18);
+  }
+  .btn-primary:hover{background:linear-gradient(180deg,#2470c6,#175996)}
+  .btn-primary:active{background:linear-gradient(180deg,#134b87,#1a5798); box-shadow:inset 0 2px 3px rgba(0,0,0,.3)}
+  .btn-sm{height:24px; padding:0 9px; font-size:12px}
+
+  /* ---------- 面板 + 表格 ---------- */
+  .panel{
+    background:linear-gradient(180deg,#fff 0%,#fbfcfd 100%);
+    border:1px solid var(--line); border-bottom-color:var(--line-dark);
+    border-radius:4px; overflow:hidden;
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.04),0 2px 6px -2px rgba(16,24,40,.08);
+  }
+  table{width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed}
+  thead th{
+    height:32px; text-align:left; font-weight:600; font-size:12px; color:#5a6673;
+    padding:0 12px; white-space:nowrap;
+    background:linear-gradient(180deg,#f1f4f8 0%,#fafbfc 100%);
+    border-bottom:1px solid #d5dbe2;
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  thead th + th{border-left:1px solid #e8ecf1; box-shadow:inset 1px 0 0 #fff,inset 0 1px 0 #fff}
+  tbody td{
+    height:34px; padding:0 12px; border-bottom:1px solid var(--line-soft);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text2);
+  }
+  tbody tr:nth-child(even) td{background:#fcfdfe}
+  tbody tr:hover td{background:linear-gradient(180deg,#f7fafd,#f1f6fb)}
+  tbody tr:last-child td{border-bottom:0}
+  td .strong{color:var(--text)}
+  .num{font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--text)}
+
+  /* 级别：色点 + 文字，不靠颜色单独表达 */
+  .lvl{display:inline-flex; align-items:center; gap:6px; color:var(--text)}
+  .dot{width:7px;height:7px;border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+  .l-crit .dot{background:#e04b3f} .l-crit{color:#a6231a; font-weight:600}
+  .l-major .dot{background:#f07a2c} .l-major{color:#a8460b}
+  .l-minor .dot{background:#e0b136} .l-minor{color:#8a5f06}
+  .l-info .dot{background:#8b98a6} .l-info{color:#5a6673}
+
+  /* 状态：小方块，内凹，不用圆胶囊 */
+  .tag{
+    display:inline-block; height:20px; line-height:18px; padding:0 7px;
+    font-size:11px; border-radius:2px;
+    border:1px solid #ccd4dd;
+    background:linear-gradient(180deg,#f7f9fb,#eaeef3);
+    box-shadow:inset 0 1px 0 #fff;
+    color:#44505e;
+  }
+  .tag.warn{border-color:#d9b08c; background:linear-gradient(180deg,#fdf3e8,#f6e3cd); color:#8a4b12}
+  .tag.work{border-color:#9dbede; background:linear-gradient(180deg,#eef5fc,#dfeaf8); color:#1c4f86}
+  .tag.done{border-color:#b9c9b9; background:linear-gradient(180deg,#f0f6ef,#e2ecdf); color:#3d5c39}
+
+  /* 分页 */
+  .pager{
+    display:flex; align-items:center; gap:6px; padding:9px 12px;
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,#fbfcfd,#f6f8fa);
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  .page{
+    min-width:26px; height:24px; padding:0 6px; display:inline-flex;
+    align-items:center; justify-content:center; font-family:var(--mono); font-size:12px;
+    border:1px solid #cbd3dc; border-radius:2px; color:#3d4a58; cursor:pointer;
+    background:linear-gradient(180deg,#fdfefe,#eef1f5);
+    box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(16,24,40,.05);
+  }
+  .page.on{
+    color:#fff; border-color:#0f3c6e;
+    background:linear-gradient(180deg,#1f66b8,#14508f);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .total{color:var(--text3); font-size:12px; margin-right:auto}
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><i></i><span>电力通信网运维</span></div>
+    <nav class="nav">
+      <div class="nav-item on">告警监控</div>
+      <div class="nav-item">工单管理</div>
+      <div class="nav-item">站点与设备</div>
+      <div class="nav-item">统计报表</div>
+      <div class="nav-item">规程问答</div>
+      <div class="nav-item">系统管理</div>
+    </nav>
+    <div class="side-foot">v0.1 · 内网部署</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">运维中心 / <b>告警监控</b></div>
+      <div class="spacer"></div>
+      <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      <button class="btn">退出</button>
+    </header>
+
+    <div class="content">
+      <div class="statbar">
+        <div class="stat"><div class="k">今日接入告警</div><div class="v">128<small>条</small></div></div>
+        <div class="stat"><div class="k">紧急</div><div class="v" style="color:#a6231a">6<small>条</small></div></div>
+        <div class="stat"><div class="k">未关闭工单</div><div class="v">11<small>张</small></div></div>
+        <div class="stat"><div class="k">已超时</div><div class="v" style="color:#a8460b">1<small>张</small></div></div>
+        <div class="stat"><div class="k">平均处理时长</div><div class="v">1.4<small>小时</small></div></div>
+      </div>
+
+      <div class="well">
+        <span class="lab">级别</span>
+        <select class="select"><option>全部</option><option>紧急</option><option>重要</option><option>次要</option><option>提示</option></select>
+        <span class="lab">状态</span>
+        <select class="select"><option>全部</option><option>待建单</option><option>已建单</option><option>已恢复</option><option>已忽略</option></select>
+        <input class="input" style="width:180px" placeholder="告警编号 / 设备编码">
+        <input class="input" style="width:160px" placeholder="发生时间起">
+        <button class="btn btn-primary">查询</button>
+        <button class="btn">重置</button>
+        <div class="spacer"></div>
+        <button class="btn">导出</button>
+      </div>
+
+      <div class="panel">
+        <table>
+          <colgroup>
+            <col style="width:150px"><col style="width:76px"><col style="width:150px">
+            <col style="width:96px"><col style="width:150px"><col style="width:88px">
+            <col style="width:172px"><col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th>告警编号</th><th>级别</th><th>设备</th><th>告警类型</th>
+              <th>发生时间</th><th>状态</th><th>工单号</th><th style="text-align:right">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">AL202611240012</td>
+              <td><span class="lvl l-crit"><i class="dot"></i>紧急</span></td>
+              <td><span class="strong">龙泉传输设备</span> <span class="mono" style="color:#7b8794">SDH-001</span></td>
+              <td>链路中断</td>
+              <td class="num">22:50:12</td>
+              <td><span class="tag warn">待派单</span></td>
+              <td class="num">WO2026112422501</td>
+              <td style="text-align:right"><button class="btn btn-sm btn-primary">派单</button> <button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240011</td>
+              <td><span class="lvl l-major"><i class="dot"></i>重要</span></td>
+              <td><span class="strong">双流传输设备</span> <span class="mono" style="color:#7b8794">SDH-002</span></td>
+              <td>收无光</td>
+              <td class="num">22:51:03</td>
+              <td><span class="tag work">处理中</span></td>
+              <td class="num">WO2026112422512</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240010</td>
+              <td><span class="lvl l-crit"><i class="dot"></i>紧急</span></td>
+              <td><span class="strong">机房通信电源</span> <span class="mono" style="color:#7b8794">PWR-001</span></td>
+              <td>交流失电</td>
+              <td class="num">22:31:47</td>
+              <td><span class="tag">待验收</span></td>
+              <td class="num">WO2026112422318</td>
+              <td style="text-align:right"><button class="btn btn-sm btn-primary">验收</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240009</td>
+              <td><span class="lvl l-minor"><i class="dot"></i>次要</span></td>
+              <td><span class="strong">龙泉交换机</span> <span class="mono" style="color:#7b8794">SW-001</span></td>
+              <td>端口环回</td>
+              <td class="num">22:14:05</td>
+              <td><span class="tag done">已关闭</span></td>
+              <td class="num">WO2026112422147</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240008</td>
+              <td><span class="lvl l-info"><i class="dot"></i>提示</span></td>
+              <td><span class="strong">机房光线路终端</span> <span class="mono" style="color:#7b8794">OLT-001</span></td>
+              <td>设备高温</td>
+              <td class="num">21:58:33</td>
+              <td><span class="tag work">处理中</span></td>
+              <td class="num">WO2026112421584</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240007</td>
+              <td><span class="lvl l-major"><i class="dot"></i>重要</span></td>
+              <td><span class="strong">双流路由器</span> <span class="mono" style="color:#7b8794">RT-001</span></td>
+              <td>链路中断</td>
+              <td class="num">21:40:19</td>
+              <td><span class="tag">已建单</span></td>
+              <td class="num">WO2026112421402</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240006</td>
+              <td><span class="lvl l-minor"><i class="dot"></i>次要</span></td>
+              <td><span class="strong">龙泉传输设备</span> <span class="mono" style="color:#7b8794">SDH-001</span></td>
+              <td>误码超限</td>
+              <td class="num">20:12:58</td>
+              <td><span class="tag done">已关闭</span></td>
+              <td class="num">WO2026112420133</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240005</td>
+              <td><span class="lvl l-info"><i class="dot"></i>提示</span></td>
+              <td><span class="strong">机房通信电源</span> <span class="mono" style="color:#7b8794">PWR-001</span></td>
+              <td>蓄电池欠压</td>
+              <td class="num">19:47:02</td>
+              <td><span class="tag">已恢复</span></td>
+              <td style="color:#a3adb9">—</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240004</td>
+              <td><span class="lvl l-crit"><i class="dot"></i>紧急</span></td>
+              <td><span class="strong">双流传输设备</span> <span class="mono" style="color:#7b8794">SDH-002</span></td>
+              <td>单板离线</td>
+              <td class="num">18:22:41</td>
+              <td><span class="tag done">已关闭</span></td>
+              <td class="num">WO2026112418231</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+            <tr>
+              <td class="num">AL202611240003</td>
+              <td><span class="lvl l-minor"><i class="dot"></i>次要</span></td>
+              <td><span class="strong">龙泉交换机</span> <span class="mono" style="color:#7b8794">SW-001</span></td>
+              <td>CPU 占用过高</td>
+              <td class="num">17:05:26</td>
+              <td><span class="tag">已建单</span></td>
+              <td class="num">WO2026112417064</td>
+              <td style="text-align:right"><button class="btn btn-sm">详情</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pager">
+          <span class="total">共 128 条，当前第 1 / 13 页</span>
+          <span class="page">上一页</span>
+          <span class="page on">1</span>
+          <span class="page">2</span>
+          <span class="page">3</span>
+          <span class="page">…</span>
+          <span class="page">13</span>
+          <span class="page">下一页</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

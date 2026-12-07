@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>告警监控 · 电力通信网运维</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* 页面级只排位置，材质一律来自 tokens.css */
+  .rail .lg-in{display:flex; flex-direction:column; height:100%}
+  .topbar .lg-in{flex:1; display:flex; align-items:center; gap:14px; min-width:0}
+  .content{overflow:hidden}
+  .page-head .col{gap:5px}
+  .kpi .lg-in{display:flex; flex-direction:column; gap:6px}
+  .kpi .v small{font-size:12.5px; font-weight:500; color:var(--ink3); margin-left:5px; letter-spacing:0}
+  .panel{display:flex; flex-direction:column; flex:1; min-height:0}
+  .panel > .lg-in{display:flex; flex-direction:column; flex:1; min-height:0}
+  .panel-head{padding:13px 18px 10px}
+  .panel-head .ttl{display:flex; flex-direction:column; gap:3px}
+  .filters{display:flex; align-items:center; gap:7px; margin-left:auto}
+  .filters .chip{height:32px; padding:0 13px; font-size:12.5px}
+  .chip .car{width:0; height:0; margin-left:6px; border-left:3.5px solid transparent; border-right:3.5px solid transparent; border-top:4.5px solid currentColor; opacity:.5}
+  .chip.on .car{opacity:.9}
+  .panel-body{flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column}
+  .panel-body .tbl{flex:0 0 auto}
+  .fnote{margin-top:auto; padding:10px 14px 4px; font-size:11.5px; color:var(--ink3); line-height:1.5}
+  .tbl .btn{height:28px; padding:0 12px; font-size:12.5px}
+  .tbl .btn + .btn{margin-left:4px}
+  .tbl .dev small{margin-left:5px; font-size:11.5px}
+  .panel-foot .pager a{height:28px; min-width:28px}
+</style>
+</head>
+<body class="pearl">
+<div class="shell">
+
+  <aside class="lg rail">
+    <div class="lg-glow glow--blue" style="left:-96px; top:-70px"></div>
+    <div class="lg-glow glow--violet" style="right:-120px; bottom:30px"></div>
+    <div class="lg-in">
+      <div class="brand"><i></i><span>电力通信网运维</span></div>
+      <nav>
+        <a href="home.html">工作台</a>
+        <a class="on" href="alarms.html" aria-current="page">告警监控</a>
+        <a href="orders.html">工单管理</a>
+        <a href="sites.html">站点与设备</a>
+        <a href="reports.html">统计报表</a>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">规程问答</span>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">系统管理</span>
+      </nav>
+      <div class="foot">v0.2 · 内网部署<br>调度二席 · 10.28.30.11</div>
+    </div>
+  </aside>
+
+  <div class="main">
+
+    <header class="lg topbar">
+      <div class="lg-glow glow--pink" style="right:150px; top:-130px; width:260px; height:260px"></div>
+      <div class="lg-in">
+        <div class="search"><span>搜索告警编号、设备编码或工单号</span></div>
+        <span class="ink3 num">2026-11-24 周二 · 23:06</span>
+        <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <div class="page-head">
+        <div class="col">
+          <div class="h1">告警监控</div>
+          <div class="sub">龙泉、双流片区传输与电源告警 · 北向接口每 30 秒同步</div>
+        </div>
+        <div class="meta">本轮同步 23:06:18 · 3 个子网已接入<br>在席 2 人 · 未确认告警 6 条</div>
+      </div>
+
+      <div class="g5">
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--blue" style="left:-70px; top:-80px"></div>
+          <div class="lg-in"><div class="k">今日接入告警</div><div class="v num">128<small>条</small></div><div class="d">较昨日 +12</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--pink" style="right:-80px; top:-70px"></div>
+          <div class="lg-in"><div class="k">紧急</div><div class="v num">6<small>条</small></div><div class="d">已派单 4 · 待处置 2</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--mint" style="left:-60px; bottom:-90px"></div>
+          <div class="lg-in"><div class="k">未关闭工单</div><div class="v num">11<small>张</small></div><div class="d">告警转单率 8.6%</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--violet" style="right:-70px; bottom:-70px"></div>
+          <div class="lg-in"><div class="k">已超时</div><div class="v num">1<small>张</small></div><div class="d">双流路由器 RT-001</div></div>
+        </div>
+        <div class="lg lg--float kpi">
+          <div class="lg-glow glow--blue" style="left:-80px; top:-90px"></div>
+          <div class="lg-in"><div class="k">平均处理时长</div><div class="v num">1.4<small>小时</small></div><div class="d">较上周 -0.3 小时</div></div>
+        </div>
+      </div>
+
+      <section class="lg panel">
+        <div class="lg-glow glow--mint" style="right:-140px; bottom:-230px; width:300px; height:300px"></div>
+        <div class="lg-glow glow--blue" style="left:-170px; top:70px; width:290px; height:290px"></div>
+        <div class="lg-in">
+          <div class="panel-head">
+            <div class="ttl">
+              <div class="h2">实时告警</div>
+              <div class="sub">按发生时刻倒序，未处置优先；行内可直接派单</div>
+            </div>
+            <div class="filters">
+              <span class="chip on">全部级别 128</span>
+              <span class="chip">紧急 6</span>
+              <span class="chip">重要 21</span>
+              <span class="chip">次要 38</span>
+              <span class="chip">提示 63</span>
+              <span class="chip">全部状态<i class="car"></i></span>
+              <span class="chip">近 24 小时<i class="car"></i></span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <table class="tbl">
+              <colgroup>
+                <col style="width:14%"><col style="width:8%"><col style="width:18%"><col style="width:10%">
+                <col style="width:11%"><col style="width:10%"><col style="width:15%"><col style="width:14%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>告警编号</th><th>级别</th><th>设备</th><th>告警类型</th>
+                  <th>发生时间</th><th>状态</th><th>工单号</th><th class="right">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num strong">AL202611240012</td>
+                  <td><span class="lvl l-crit"><i></i>紧急</span></td>
+                  <td class="dev"><span class="strong">龙泉传输设备</span><small>SDH-001</small></td>
+                  <td>链路中断</td>
+                  <td class="num">22:50:12</td>
+                  <td><span class="tag warn">待派单</span></td>
+                  <td class="num">WO2026112422501</td>
+                  <td class="right"><button class="btn btn--primary">派单</button><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240011</td>
+                  <td><span class="lvl l-major"><i></i>重要</span></td>
+                  <td class="dev"><span class="strong">双流传输设备</span><small>SDH-002</small></td>
+                  <td>收无光</td>
+                  <td class="num">22:51:03</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num">WO2026112422512</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240010</td>
+                  <td><span class="lvl l-crit"><i></i>紧急</span></td>
+                  <td class="dev"><span class="strong">机房通信电源</span><small>PWR-001</small></td>
+                  <td>交流失电</td>
+                  <td class="num">22:31:47</td>
+                  <td><span class="tag">待验收</span></td>
+                  <td class="num">WO2026112422318</td>
+                  <td class="right"><button class="btn btn--primary">验收</button><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240009</td>
+                  <td><span class="lvl l-minor"><i></i>次要</span></td>
+                  <td class="dev"><span class="strong">龙泉交换机</span><small>SW-001</small></td>
+                  <td>端口环回</td>
+                  <td class="num">22:14:05</td>
+                  <td><span class="tag done">已关闭</span></td>
+                  <td class="num">WO2026112422147</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240008</td>
+                  <td><span class="lvl l-info"><i></i>提示</span></td>
+                  <td class="dev"><span class="strong">机房光线路终端</span><small>OLT-001</small></td>
+                  <td>设备高温</td>
+                  <td class="num">21:58:33</td>
+                  <td><span class="tag work">处理中</span></td>
+                  <td class="num">WO2026112421584</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240007</td>
+                  <td><span class="lvl l-major"><i></i>重要</span></td>
+                  <td class="dev"><span class="strong">双流路由器</span><small>RT-001</small></td>
+                  <td>链路中断</td>
+                  <td class="num">21:40:19</td>
+                  <td><span class="tag">已建单</span></td>
+                  <td class="num">WO2026112421402</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240006</td>
+                  <td><span class="lvl l-minor"><i></i>次要</span></td>
+                  <td class="dev"><span class="strong">龙泉传输设备</span><small>SDH-001</small></td>
+                  <td>误码超限</td>
+                  <td class="num">20:12:58</td>
+                  <td><span class="tag done">已关闭</span></td>
+                  <td class="num">WO2026112420133</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+                <tr>
+                  <td class="num strong">AL202611240005</td>
+                  <td><span class="lvl l-info"><i></i>提示</span></td>
+                  <td class="dev"><span class="strong">机房通信电源</span><small>PWR-001</small></td>
+                  <td>蓄电池欠压</td>
+                  <td class="num">19:47:02</td>
+                  <td><span class="tag">已恢复</span></td>
+                  <td class="ink3">—</td>
+                  <td class="right"><button class="btn">详情</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="fnote">口径：紧急 10 分钟内派单，未建单告警按 30 分钟聚合为一条工单；工单号「—」表示设备自行恢复、未转单。</div>
+          </div>
+          <div class="panel-foot">
+            <span class="num">共 128 条 · 当前第 1 / 16 页</span>
+            <div class="pager">
+              <a href="#">上一页</a>
+              <a class="on" href="#" aria-current="page">1</a>
+              <a href="#">2</a>
+              <a href="#">3</a>
+              <span class="ink3">…</span>
+              <a href="#">16</a>
+              <a href="#">下一页</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

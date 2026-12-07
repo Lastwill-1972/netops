@@ -1,0 +1,76 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: ops
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+  servlet:
+    multipart:
+      # 设备台账一次导入几千行也就几百 KB，给 10MB 足够，再大就是传错文件了
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/netops?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: ${NETOPS_DB_PASSWORD:#698648Ab}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      # none：表结构只由 sql/schema.sql 决定，不让 JPA 反推或改动
+      ddl-auto: none
+    open-in-view: false
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    redis:
+      host: ${NETOPS_REDIS_HOST:127.0.0.1}
+      port: ${NETOPS_REDIS_PORT:6379}
+      # 不能等太久：Redis 连不上时要尽快退回数据库去重，别把告警接入卡死
+      connect-timeout: 1s
+      timeout: 1s
+
+# 登录凭证配置：密钥换成环境变量就能带走，别把正式环境的密钥写进仓库
+app:
+  jwt:
+    secret: ${NETOPS_JWT_SECRET:netops-dev-secret-key-change-me-0123456789abcdef}
+    expire-hours: 8
+  alarm:
+    # 北向系统没有 JWT，用固定口令头对接；正式环境换成环境变量
+    ingest-token: ${NETOPS_ALARM_TOKEN:netops-alarm-ingest-token-2026}
+    # 去重窗口：同一设备 + 同一类型 + 同一分钟只算一条，重复的直接丢掉
+    dedupe-minutes: 5
+    # 按级别算的处置时限（小时）：紧急 2 小时、重要 4 小时、次要 8 小时、提示 24 小时
+    sla-hours:
+      CRITICAL: 2
+      MAJOR: 4
+      MINOR: 8
+      WARNING: 24
+  ai:
+    # 智能服务就是 opsllm（Python + FastAPI），只监听本机，不对外开
+    base-url: ${NETOPS_AI_URL:http://127.0.0.1:8081}
+    # 连接超时 1 秒、读超时 20 秒：模型答得慢可以等，连不上必须立刻降级
+    connect-timeout-ms: 1000
+    read-timeout-ms: 20000
+    # 根因判断的时间窗半径（分钟）：以这条告警发生时间为中点，前后各取这么多
+    window-minutes: 5
+
+logging:
+  level:
+    com.lastwill.ops: debug
+  # 日志另写一份到文件：控制台在中文 Windows 上是 GBK，文件用 UTF-8，看日志不会乱码
+  file:
+    name: logs/ops.log
+  charset:
+    file: UTF-8

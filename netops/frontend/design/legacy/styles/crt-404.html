@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>404 · SIGNAL LOST</title><style>:root{--g:#6fff9e;--g2:#2fbf6a;--dim:#2f6b4a;--bg:#04070a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--g);font-family:'Cascadia Mono',Consolas,'Courier New',monospace;font-size:14px;min-height:100vh;display:flex;flex-direction:column;overflow:hidden;text-shadow:0 0 6px rgba(111,255,158,.55)}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 45%,rgba(0,0,0,.75) 100%);z-index:5}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:6;background:repeating-linear-gradient(180deg,rgba(0,0,0,.42) 0 1px,transparent 1px 3px);opacity:.55}
+.bar{height:28px;display:flex;align-items:center;gap:16px;padding:0 14px;border-bottom:1px solid #12301f;font-size:11px;letter-spacing:.14em;color:var(--dim)}
+.bar b{color:var(--g2);font-weight:400}
+.bar .sp{flex:1}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;z-index:2}
+.term{width:760px;border:1px solid #1b4a31;background:rgba(6,20,13,.55);padding:30px 34px;position:relative;box-shadow:0 0 90px rgba(47,191,106,.14) inset,0 0 40px rgba(47,191,106,.06)}
+.term .corner{position:absolute;width:10px;height:10px;border:1px solid var(--g2)}
+.c1{left:-1px;top:-1px;border-right:0;border-bottom:0}.c2{right:-1px;top:-1px;border-left:0;border-bottom:0}
+.c3{left:-1px;bottom:-1px;border-right:0;border-top:0}.c4{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.hdr{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.18em;color:var(--dim);border-bottom:1px dashed #1b4a31;padding-bottom:12px}
+.code{font-size:96px;line-height:.9;letter-spacing:.06em;margin:22px 0 4px;color:var(--g);text-shadow:0 0 18px rgba(111,255,158,.65),0 0 46px rgba(47,191,106,.35)}
+.code span{color:var(--dim);text-shadow:none}
+.ttl{font-size:13px;letter-spacing:.34em;color:var(--g2)}
+.log{margin-top:22px;font-size:12.5px;line-height:2;color:#8fe8b4}
+.log .k{color:var(--dim);display:inline-block;width:96px}
+.log .bad{color:#ff8a6b;text-shadow:0 0 8px rgba(255,138,107,.5)}
+.sk{display:flex;align-items:center;gap:0;margin:22px 0 6px}
+.sk i{display:block;width:34px;height:2px;background:var(--g2);opacity:.9}
+.sk u{display:block;width:46px;height:2px;background:repeating-linear-gradient(90deg,#ff8a6b 0 6px,transparent 6px 12px)}
+.acts{margin-top:24px;display:flex;gap:18px;align-items:center;font-size:13px}
+a{color:var(--g);text-decoration:none;border-bottom:1px solid var(--g2)}
+a:hover{background:rgba(111,255,158,.14)}
+.cur{display:inline-block;width:9px;height:15px;background:var(--g);vertical-align:-2px;animation:bl 1s steps(1) infinite;box-shadow:0 0 10px var(--g)}
+@keyframes bl{50%{opacity:0}}
+.sweep{position:fixed;left:0;right:0;height:120px;background:linear-gradient(180deg,transparent,rgba(111,255,158,.045),transparent);animation:sw 6s linear infinite;z-index:4;pointer-events:none}
+@keyframes sw{0%{top:-140px}100%{top:100%}}
+.foot{border-top:1px solid #12301f;height:26px;display:flex;align-items:center;gap:18px;padding:0 14px;font-size:11px;letter-spacing:.12em;color:var(--dim);z-index:7}</style></head><body>
+<div class="sweep"></div>
+<div class="bar"><b>NETOPS//CONSOLE</b><span>TTY0</span><div class="sp"></div><span>10.20.30.11 · 2026-12-04 22:14:03</span></div>
+<main><div class="term"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+<div class="hdr"><span>SIGNAL DIAGNOSTIC</span><span>LINK 0/1 · LOSS 100%</span></div>
+<div class="code">4<span>0</span>4</div>
+<div class="ttl">SIGNAL LOST</div>
+<div class="log"><div><span class="k">请求路径</span>/api/tickets/WO2026112412 — <span class="bad">NOT FOUND</span></div>
+<div><span class="k">上一条链路</span>工单 WO…22501 已于 22:41 关闭</div>
+<div><span class="k">建议</span>回到告警监控，重新打开该工单</div></div>
+<div class="sk"><i></i><u></u><i></i></div>
+<div class="acts"><a href="#">← 回到工作台</a><a href="#">查看操作日志</a><span>root@netops:~$ <span class="cur"></span></span></div>
+</div></main>
+<div class="foot"><span>UPTIME 41d 07:12</span><span>MEM 312 MB</span><span>REDIS OK</span><div class="sp" style="flex:1"></div><span>ESC 返回</span></div>
+</body></html>

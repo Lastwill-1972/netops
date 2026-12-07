@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>站点与设备 · 电力通信网运维</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .rail .lg-in{display:flex; flex-direction:column; height:100%}
+  .rail nav{margin-top:12px}
+  .rail a{gap:11px}
+  .rail a svg{flex:0 0 16px; opacity:.66}
+  .rail a.on svg{opacity:1; color:var(--blue-deep)}
+  .rail .sec{margin:20px 12px 8px}
+  .duty{padding:0 12px; line-height:1.5}
+  .duty b{display:block; font-size:13px; font-weight:600; color:var(--ink)}
+  .duty span{display:block; font-size:11.5px; color:var(--ink3)}
+  .rail .foot{padding:12px; border-top:1px solid rgba(255,255,255,.07)}
+
+  .topbar .lg-in{display:flex; align-items:center; gap:14px; width:100%; height:100%}
+  .topbar .search{flex:1; max-width:400px}
+  .topbar .stamp{margin-left:auto}
+  .topbar .who{margin-left:16px}
+  .stamp{font-size:12px; color:var(--ink3); text-align:right; line-height:1.5; white-space:nowrap}
+  .stamp b{display:block; font-size:12.5px; font-weight:600; color:var(--ink2)}
+  .kpi .unit{font-size:13px; font-weight:500; color:var(--ink3); margin-left:5px; letter-spacing:0}
+
+  .page-title{display:flex; flex-direction:column; gap:3px}
+  .page-head .meta div + div{margin-top:2px}
+
+  .note{margin:0 4px -6px; letter-spacing:.01em}
+  .sites{flex:1; min-height:0; grid-auto-rows:minmax(0,1fr)}
+  .site{padding:11px 15px 12px}
+  .site .lg-in{height:100%; display:flex; flex-direction:column; gap:5px}
+  .site .top{display:flex; align-items:center; gap:8px}
+  .site .top .h2{margin-right:auto}
+  .site .code{font-size:11.5px; color:var(--ink3); letter-spacing:.02em}
+  .site .stats{margin-top:auto; padding-top:7px; border-top:1px solid rgba(255,255,255,.08); display:grid; grid-template-columns:1fr 1fr; gap:6px}
+  .site .stats .k{font-size:11.5px; color:var(--ink3); line-height:1.3}
+  .site .stats .v{font-size:23px; font-weight:650; letter-spacing:-.02em; line-height:1.05; font-variant-numeric:tabular-nums}
+  .site .stats .v.hot{color:var(--crit)}
+</style>
+</head>
+<body class="pearl">
+<div class="shell">
+
+  <aside class="lg rail">
+    <span class="lg-glow glow--blue" style="left:-96px;top:-88px"></span>
+    <span class="lg-glow glow--violet" style="left:24px;bottom:-168px"></span>
+    <div class="lg-in">
+      <div class="brand"><i></i><span>电力通信网运维</span></div>
+      <nav aria-label="主导航">
+        <a href="home.html">工作台</a>
+        <a href="alarms.html">告警监控</a>
+        <a href="orders.html">工单管理</a>
+        <a class="on" aria-current="page" href="sites.html"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="4.2" rx="1"/><rect x="2.6" y="8.8" width="10.8" height="4.2" rx="1"/><path d="M5 5.1h.01M5 10.9h.01"/></svg>站点与设备</a>
+        <a href="reports.html">统计报表</a>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">规程问答</span>
+        <span class="rail-off" title="该模块尚未上线" aria-disabled="true">系统管理</span>
+      </nav>
+      <div class="sec">本班</div>
+      <div class="duty"><b>王值班</b><span>夜班 20:00 – 次日 08:00</span></div>
+      <div class="foot">v0.1 · 内网部署</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="lg topbar">
+      <span class="lg-glow glow--blue" style="right:-60px;top:-150px"></span>
+      <div class="lg-in">
+        <div class="search"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.4"/><path d="M10.6 10.6 13.6 13.6"/></svg><span>搜索站点 / 设备编码</span></div>
+        <div class="stamp"><b>2026-11-24 周二</b>北向接口同步 22:48</div>
+        <div class="who"><span>值班员 · 王值班</span><span class="avatar">王</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <div class="page-title">
+          <div class="h1">站点与设备</div>
+          <div class="sub">12 个站点 · 86 台设备 · 成都地区传输网</div>
+        </div>
+        <div class="meta">
+          <div>传输 24 · 交换 21 · 路由 18 · 电源 14 · OLT 9</div>
+          <div>离线设备已自动派单 · 上次同步 2026-11-24 22:48</div>
+        </div>
+      </div>
+
+      <div class="g4">
+        <div class="lg kpi">
+          <span class="lg-glow glow--blue" style="right:-70px;top:-90px"></span>
+          <div class="lg-in col">
+            <div class="k">站点总数</div>
+            <div class="v num">12</div>
+            <div class="d">覆盖 12 个区县</div>
+          </div>
+        </div>
+        <div class="lg kpi">
+          <div class="lg-in col">
+            <div class="k">设备总数</div>
+            <div class="v num">86</div>
+            <div class="d">在运 84 台 · 离线 2 台</div>
+          </div>
+        </div>
+        <div class="lg kpi">
+          <span class="lg-glow glow--pink" style="right:-70px;bottom:-100px"></span>
+          <div class="lg-in col">
+            <div class="k">离线设备</div>
+            <div class="v num" style="color:var(--crit)">2</div>
+            <div class="d">蒲江 1 · 大邑 1 · 已派单</div>
+          </div>
+        </div>
+        <div class="lg kpi">
+          <div class="lg-in col">
+            <div class="k">今日告警</div>
+            <div class="v num">128<span class="unit">条</span></div>
+            <div class="d">紧急 6 · 重要 21 · 次要 38 · 提示 63</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note ink3">状态口径：有告警 = 站内仍有未闭环告警；正常 = 今日告警已全部闭环；离线 = 设备失联</div>
+      <div class="g3 sites">
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--blue" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">龙泉驿</span><span class="tag warn">有告警</span></div>
+            <div class="code num">SC-LQY-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">9</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">23</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">双流</span><span class="tag warn">有告警</span></div>
+            <div class="code num">SC-SL-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">8</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">18</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--mint" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">温江</span><span class="tag warn">有告警</span></div>
+            <div class="code num">SC-WJ-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">7</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">12</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">郫都</span><span class="tag warn">有告警</span></div>
+            <div class="code num">SC-PD-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">7</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">11</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--violet" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">新都</span><span class="tag warn">有告警</span></div>
+            <div class="code num">SC-XD-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">8</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">14</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">青白江</span><span class="tag done">正常</span></div>
+            <div class="code num">SC-QBJ-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">6</div></div>
+              <div><div class="k">今日告警</div><div class="v num">9</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--pink" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">金堂</span><span class="tag done">正常</span></div>
+            <div class="code num">SC-JT-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">6</div></div>
+              <div><div class="k">今日告警</div><div class="v num">8</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">蒲江</span><span class="tag crit">离线</span></div>
+            <div class="code num">SC-PJ-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">6</div></div>
+              <div><div class="k">今日告警</div><div class="v num">6</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--blue" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">大邑</span><span class="tag crit">离线</span></div>
+            <div class="code num">SC-DY-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">7</div></div>
+              <div><div class="k">今日告警</div><div class="v num hot">10</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">邛崃</span><span class="tag done">正常</span></div>
+            <div class="code num">SC-QL-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">7</div></div>
+              <div><div class="k">今日告警</div><div class="v num">7</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <span class="lg-glow glow--mint" style="right:-80px;bottom:-100px"></span>
+          <div class="lg-in">
+            <div class="top"><span class="h2">崇州</span><span class="tag done">正常</span></div>
+            <div class="code num">SC-CZ-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">7</div></div>
+              <div><div class="k">今日告警</div><div class="v num">5</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="lg lg--float site">
+          <div class="lg-in">
+            <div class="top"><span class="h2">彭州</span><span class="tag done">正常</span></div>
+            <div class="code num">SC-PZ-01</div>
+            <div class="stats">
+              <div><div class="k">设备</div><div class="v num">8</div></div>
+              <div><div class="k">今日告警</div><div class="v num">5</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
