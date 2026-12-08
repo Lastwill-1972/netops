@@ -4,6 +4,7 @@ import AppIcon from './AppIcon.vue'
 defineProps({
   title: { type: String, default: '' },
   wide: { type: Boolean, default: false },
+  variant: { type: String, default: '' },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['close'])
@@ -14,7 +15,7 @@ function close() { open.value = false; emit('close') }
   <Teleport to="body">
     <Transition name="fade">
       <div v-if="open" class="mask" @click.self="close" @keydown.esc="close">
-        <div class="lg modal" :class="{ wide }" role="dialog" aria-modal="true" :aria-label="title">
+        <div class="lg modal" :class="[{ wide }, variant && `modal--${variant}`]" role="dialog" aria-modal="true" :aria-label="title">
           <div class="lg-in" style="display: flex; flex-direction: column; max-height: inherit">
             <div class="modal-head">
               <div class="h2">{{ title }}</div>

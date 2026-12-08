@@ -90,10 +90,7 @@ onMounted(loadCaptcha)
     <div class="lg login-card">
       <div class="lg-in col" style="gap: 16px">
         <div class="brand-line"><i />电力通信网运维</div>
-        <div>
-          <div class="h1" style="font-size: 26px">值班员登录</div>
-          <div class="sub" style="margin-top: 6px">账号密码 + 图形验证码，登录后按角色开放菜单</div>
-        </div>
+        <div class="h1" style="font-size: 26px">值班员登录</div>
 
         <form class="col" style="gap: 14px" @submit.prevent="submit">
           <div class="form-item">

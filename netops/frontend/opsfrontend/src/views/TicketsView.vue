@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import PageHead from '@/components/PageHead.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -14,6 +15,9 @@ import { useDict } from '@/composables/useDict'
 import { useDirectory } from '@/composables/useDirectory'
 import { toast } from '@/composables/useToast'
 import { deadlineText, fmtTime, isOverdue } from '@/utils/format'
+import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+
+const route = useRoute()
 
 const STATUS_TABS = [
   { key: '', label: '全部' },
@@ -34,11 +38,12 @@ const ACTION_OK = {
 const SEED_TEAM = { 1: 1, 2: 1, 3: 1 }
 
 const status = ref('')
-const kwInput = ref('')
-const kw = ref('')
+const kwInput = ref(typeof route.query.kw === 'string' ? route.query.kw : '')
+const kw = ref(typeof route.query.kw === 'string' ? route.query.kw : '')
 
 const { teams, users, loadTeams, loadUsers } = useDirectory()
 const { list: faultCauses, labelOf: faultLabel, load: loadFaultDict } = useDict('fault_cause')
+const statusStats = ref([])
 
 const { rows, total, page, size, pages, loading, load, go, reset } = usePager(
   (q) => ticketApi.page({ ...q, status: status.value || undefined, kw: kw.value || undefined }),
@@ -57,7 +62,7 @@ const userLabel = (id) => {
 
 async function refreshList() {
   try {
-    await load()
+    await Promise.all([load(), loadStatusStats()])
     if (!rows.value.length && total.value > 0 && page.value > 1) await go(page.value - 1)
   } catch (e) {
     toast.err(e)
@@ -66,10 +71,22 @@ async function refreshList() {
 
 async function resetList() {
   try {
-    await reset()
+    await Promise.all([reset(), loadStatusStats()])
   } catch (e) {
     toast.err(e)
   }
+}
+
+async function loadStatusStats() {
+  const statuses = STATUS_TABS.slice(1)
+  const pages = await Promise.allSettled(statuses.map((item) => ticketApi.page({
+    page: 1, size: 1, status: item.key, kw: kw.value || undefined,
+  })))
+  statusStats.value = statuses.map((item, i) => ({
+    label: item.label,
+    value: pages[i].status === 'fulfilled' ? pages[i].value?.total ?? null : null,
+    color: item.key === 'CLOSED' ? 'var(--ok)' : item.key === 'PENDING_ACCEPT' ? 'var(--warn)' : 'var(--blue)',
+  }))
 }
 
 function pickStatus(key) {
@@ -91,6 +108,13 @@ function applyKw() {
 function clearKw() {
   kwInput.value = ''
   if (!kw.value) return
+  kw.value = ''
+  resetList()
+}
+
+function resetFilters() {
+  status.value = ''
+  kwInput.value = ''
   kw.value = ''
   resetList()
 }
@@ -273,21 +297,21 @@ onMounted(() => {
   refreshList()
   loadFaultDict().catch((e) => toast.err(e))
 })
+
+watch(() => route.query.kw, (value) => {
+  kwInput.value = typeof value === 'string' ? value : ''
+  kw.value = kwInput.value
+  resetList()
+})
 </script>
 
 <template>
   <div class="page">
-    <PageHead title="工单管理" sub="告警建单后的流转：派单、提交处理、验收或退回" :meta="'共 ' + total + ' 张工单 · 第 ' + page + ' / ' + pages + ' 页'">
-      <template #actions>
-        <button class="btn btn--sm" type="button" :disabled="loading" @click="refreshList">
-          <AppIcon name="refresh" :size="14" />刷新
-        </button>
-      </template>
-    </PageHead>
+    <PageHead title="工单管理" />
 
     <div class="lg lg--thin filters">
       <div class="lg-in filters-in">
-        <div class="chips" role="group" aria-label="按状态筛选">
+        <div class="chips status-tabs" role="group" aria-label="按状态筛选">
           <button
             v-for="tab in STATUS_TABS"
             :key="tab.key"
@@ -297,25 +321,35 @@ onMounted(() => {
             @click="pickStatus(tab.key)"
           >{{ tab.label }}</button>
         </div>
-        <span class="spacer" />
-        <label class="search kwbox">
-          <AppIcon name="search" :size="15" />
-          <input v-model="kwInput" type="text" placeholder="工单号 / 标题关键字" aria-label="关键字" @keyup.enter="applyKw" />
-          <button v-if="kwInput" class="kw-clear" type="button" aria-label="清空关键字" @click="clearKw">
-            <AppIcon name="close" :size="12" />
+        <div class="filter-search">
+          <span class="filter-label">工单筛选</span>
+          <span class="spacer" />
+          <label class="search kwbox">
+            <AppIcon name="search" :size="15" />
+            <input v-model="kwInput" type="text" placeholder="工单号 / 标题关键字" aria-label="关键字" @keyup.enter="applyKw" />
+            <button v-if="kwInput" class="kw-clear" type="button" aria-label="清空关键字" @click="clearKw">
+              <AppIcon name="close" :size="12" />
+            </button>
+          </label>
+          <button class="btn btn--sm btn--primary" type="button" @click="applyKw">
+            <AppIcon name="search" :size="14" />查询
           </button>
-        </label>
-        <button class="btn btn--sm" type="button" @click="applyKw">
-          <AppIcon name="filter" :size="14" />筛选
-        </button>
+          <button v-if="kw || status" class="btn btn--sm btn--ghost" type="button" @click="resetFilters">重置</button>
+        </div>
       </div>
     </div>
+
+    <ExpandableLineChart title="工单状态统计" :items="statusStats" note="按关键词筛选 · 点击展开" />
 
     <div class="lg panel">
       <div class="lg-in">
         <div class="panel-head">
-          <div class="h2">工单列表</div>
+          <div class="h2">工单列表 <span class="count-badge">{{ total }}</span></div>
           <span class="ink3">按创建时间倒序 · 每页 {{ size }} 条</span>
+          <span class="spacer" />
+          <button class="btn btn--sm btn--ghost" type="button" :disabled="loading" @click="refreshList">
+            <AppIcon name="refresh" :size="14" />刷新
+          </button>
         </div>
 
         <div class="tbl-wrap">
@@ -557,8 +591,12 @@ onMounted(() => {
 .page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 
 .filters { flex: 0 0 auto; }
-.filters-in { display: flex; align-items: center; gap: 8px; padding: 11px 14px; flex-wrap: wrap; }
+.filters-in { display: flex; flex-direction: column; gap: 10px; padding: 11px 14px; }
 .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.status-tabs { padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.filter-search { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-label { font-size: 12px; color: var(--ink3); }
+.count-badge { display: inline-grid; place-items: center; min-width: 24px; height: 22px; margin-left: 4px; padding: 0 7px; border-radius: 999px; color: var(--blue-ink); background: rgba(10,132,255,.14); border: 1px solid rgba(10,132,255,.25); font-size: 11px; font-weight: 600; vertical-align: 2px; }
 .kwbox { width: 248px; padding: 0 6px 0 13px; }
 .kwbox input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--font); }
 .kwbox input::placeholder { color: rgba(233, 240, 248, .36); }
@@ -568,9 +606,7 @@ onMounted(() => {
 .panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .panel > .lg-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tbl-wrap { flex: 1; min-height: 0; overflow: auto; }
-.tbl thead th { position: sticky; top: 0; z-index: 2; background: rgba(23, 27, 33, .94); }
 .tbl tbody tr.on td { background: rgba(10, 132, 255, .1); }
-.tbl td { font-size: 13px; }
 .no { font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ttl { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .tm { font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -591,6 +627,12 @@ onMounted(() => {
 .lnk:hover { color: #fff; }
 .foot-actions { display: flex; align-items: center; gap: 8px; width: 100%; }
 .foot-empty { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 12.5px; }
+
+@media (max-width: 680px) {
+  .kwbox { width: 100%; flex: 1 1 100%; }
+  .filter-label { display: none; }
+  .panel-head > .ink3 { width: 100%; order: 3; }
+}
 
 .mform { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 2px; }
 .err-banner { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: var(--r-sm); background: rgba(255, 69, 58, .12); border: 1px solid rgba(255, 69, 58, .32); color: #ffb3ad; font-size: 12.5px; line-height: 1.55; word-break: break-word; }

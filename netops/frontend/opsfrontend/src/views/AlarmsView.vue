@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { alarmApi, deviceApi } from '@/api/endpoints'
 import { dictLabels } from '@/composables/useDict'
 import { usePager } from '@/composables/usePager'
@@ -14,8 +15,10 @@ import StatusTag from '@/components/StatusTag.vue'
 import PagerBar from '@/components/PagerBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import RcaDrawer from './alarms/RcaDrawer.vue'
+import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
 
 const LEVELS = [
   { code: '', label: '全部' },
@@ -31,13 +34,14 @@ const STATUSES = [
 ]
 
 const filters = reactive({ level: '', status: '', deviceId: '' })
-const noDraft = ref('')
-const noApplied = ref('')
+const noDraft = ref(typeof route.query.alarmNo === 'string' ? route.query.alarmNo : '')
+const noApplied = ref(typeof route.query.alarmNo === 'string' ? route.query.alarmNo : '')
 const devices = ref([])
 const typeLabel = ref((code) => code)
 const confirmingId = ref(null)
 const rcaOpen = ref(false)
 const rcaAlarm = ref(null)
+const severityStats = ref([])
 
 const hasFilter = computed(
   () => !!(filters.level || filters.status || filters.deviceId !== '' || noApplied.value),
@@ -67,8 +71,10 @@ async function run(task) {
     toast.err(e)
   }
 }
-const applyReset = () => run(() => reset())
-const doRefresh = () => run(() => load())
+const applyReset = async () => {
+  await Promise.all([run(() => reset()), loadSeverityStats()])
+}
+const doRefresh = () => Promise.all([run(() => load()), loadSeverityStats()])
 const doGo = (n) => run(() => go(n))
 
 function setLevel(code) {
@@ -97,6 +103,23 @@ function resetFilters() {
   noDraft.value = ''
   noApplied.value = ''
   applyReset()
+}
+
+async function loadSeverityStats() {
+  const levels = [
+    { code: 'CRITICAL', label: '紧急', color: 'var(--crit)' },
+    { code: 'MAJOR', label: '重要', color: 'var(--warn)' },
+    { code: 'MINOR', label: '次要', color: '#e5b800' },
+    { code: 'WARNING', label: '提示', color: 'var(--info)' },
+  ]
+  const pages = await Promise.allSettled(levels.map((item) => alarmApi.page({
+    page: 1, size: 1, level: item.code, status: filters.status,
+    deviceId: filters.deviceId, alarmNo: noApplied.value,
+  })))
+  severityStats.value = levels.map((item, i) => ({
+    ...item,
+    value: pages[i].status === 'fulfilled' ? pages[i].value?.total ?? 0 : null,
+  }))
 }
 
 const typeName = (code) => typeLabel.value(code)
@@ -152,13 +175,19 @@ onMounted(() => {
     .then((fn) => { typeLabel.value = fn })
     .catch(() => {})
   doRefresh()
+  loadSeverityStats()
+})
+
+watch(() => route.query.alarmNo, (value) => {
+  noDraft.value = typeof value === 'string' ? value : ''
+  noApplied.value = noDraft.value
+  applyReset()
 })
 </script>
 
 <template>
   <PageHead
     title="告警监控"
-    sub="北向接入的实时告警，行内建单、看根因或问 AI"
     meta="按接入顺序倒序"
   >
     <template #actions>
@@ -225,6 +254,8 @@ onMounted(() => {
     </div>
   </section>
 
+  <ExpandableLineChart title="告警级别统计" :items="severityStats" note="按状态、设备和编号筛选 · 点击展开" />
+
   <section class="lg table-card">
     <div class="lg-in">
       <div class="panel-head">
@@ -243,7 +274,7 @@ onMounted(() => {
             <col style="width: 106px" />
             <col style="width: 76px" />
             <col style="width: 90px" />
-            <col style="width: 170px" />
+            <col style="width: 120px" />
           </colgroup>
           <thead>
             <tr>
@@ -291,8 +322,7 @@ onMounted(() => {
                 >
                   建单
                 </button>
-                <button class="btn btn--ghost act-btn" type="button" @click="openRca(row)">根因</button>
-                <button class="btn btn--ghost act-btn" type="button" @click="askAi(row)">问 AI</button>
+                <button class="btn btn--ghost act-btn" type="button" @click="openRca(row)">分析</button>
               </td>
             </tr>
           </tbody>
@@ -313,7 +343,7 @@ onMounted(() => {
     </div>
   </section>
 
-  <RcaDrawer v-model:open="rcaOpen" :alarm="rcaAlarm" />
+  <RcaDrawer v-model:open="rcaOpen" :alarm="rcaAlarm" @ask-ai="askAi(rcaAlarm)" />
 </template>
 
 <style scoped>
@@ -324,8 +354,6 @@ onMounted(() => {
 .flabel--gap { margin-left: 6px; }
 .vsep { flex: 0 0 1px; width: 1px; height: 18px; margin: 0 6px; background: rgba(255, 255, 255, 0.12); }
 .chip.lv { padding: 0 12px; }
-.chip.on :deep(.lvl) { color: #fff; }
-.chip.on :deep(.lvl i) { background: #fff; }
 .dev-sel { flex: 0 0 208px; width: 208px; }
 .no-input { flex: 0 0 218px; width: 218px; }
 .table-card .panel-body { padding: 0 0 4px; }
@@ -334,7 +362,7 @@ onMounted(() => {
 .dev-code { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--ink3); letter-spacing: 0.02em; }
 .t-time { font-size: 13px; line-height: 1.25; color: var(--ink); }
 .t-rel { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--ink3); }
-.act { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.act { display: flex; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; }
 .act-btn { height: 26px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 600; }
 .tbl td.empty-cell { height: auto; padding: 0; white-space: normal; overflow: visible; }
 </style>

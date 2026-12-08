@@ -4,18 +4,24 @@
 :root{
   --ink:#f2f5f9; --ink2:rgba(233,240,248,.74); --ink3:rgba(233,240,248,.46);
   --canvas:#0d1014;
-  --g1:rgba(255,255,255,.10);
-  --g2:rgba(255,255,255,.07);
-  --g3:rgba(255,255,255,.05);
   --edge:rgba(255,255,255,.22);
   --edge-soft:rgba(255,255,255,.13);
   --blur:24px; --sat:130%;
+  --glass-fill:rgba(13,16,20,.66);
+  --glass-edge:rgba(255,255,255,.15);
+  --glass-inset:rgba(255,255,255,.16);
+  --glass-reflection:rgba(255,255,255,.30);
+  --glass-reflection-soft:rgba(255,255,255,.12);
+  --glass-reflection-low:rgba(255,255,255,.08);
+  --glass-sweep:rgba(255,255,255,.14);
+  --glass-sweep-opacity:.30;
+  --glass-sweep-hover-opacity:.65;
+  --glass-shadow:0 16px 34px -22px rgba(0,0,0,.85);
+  --glass-shadow-raised:0 28px 60px -26px rgba(0,0,0,.9);
   --blue:#0a84ff; --blue-deep:#1668e3; --blue-ink:#9ccbff;
   --crit:#ff453a; --warn:#ff9f0a; --ok:#30d158; --info:#64b5e6;
   --r-xl:18px; --r-lg:14px; --r-md:11px; --r-sm:8px; --pill:999px;
   --ease:cubic-bezier(.22,1,.36,1);
-  --sh1:0 16px 34px -22px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.05) inset;
-  --sh2:0 28px 60px -26px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.10) inset;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Microsoft YaHei UI",system-ui,sans-serif;
 }
 
@@ -45,37 +51,33 @@ body.dusk{
 /* ---------- 卡面基件 ---------- */
 .lg{
   position:relative; border-radius:var(--r-xl); overflow:hidden;
-  background:rgba(255,255,255,.085);
+  background:var(--glass-fill);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
   backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  border:1px solid var(--edge-soft);
-  box-shadow:var(--sh1), inset 0 1px 0 rgba(255,255,255,.16);
+  border:1px solid var(--glass-edge);
+  box-shadow:var(--glass-shadow), inset 0 1px 0 var(--glass-inset);
 }
 /* 白色光源：卡面左上角的一团柔光，是「液体玻璃」被照亮的那个亮部 */
 .lg::before{
   content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
   background:
-    radial-gradient(130% 92% at 18% -26%, rgba(255,255,255,.38) 0%, rgba(255,255,255,.13) 38%, rgba(255,255,255,0) 66%),
-    radial-gradient(90% 70% at 108% 118%, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 60%);
+    radial-gradient(130% 92% at 18% -26%, var(--glass-reflection) 0%, var(--glass-reflection-soft) 38%, rgba(255,255,255,0) 66%),
+    radial-gradient(90% 70% at 108% 118%, var(--glass-reflection-low) 0%, rgba(255,255,255,0) 60%);
 }
 /* 高光扫过：悬停时像玻璃被擦了一下 */
 .lg::after{
   content:""; position:absolute; inset:-40% -10%; pointer-events:none; z-index:0;
-  background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.16) 42%,transparent 60%);
-  opacity:.35; transform:translate3d(-16%,0,0);
+  background:linear-gradient(112deg,transparent 30%,var(--glass-sweep) 42%,transparent 60%);
+  opacity:var(--glass-sweep-opacity); transform:translate3d(-16%,0,0);
   transition:transform .9s var(--ease),opacity .9s var(--ease);
 }
-.lg:hover::after{transform:translate3d(16%,0,0); opacity:.85}
+.lg:hover::after{transform:translate3d(16%,0,0); opacity:var(--glass-sweep-hover-opacity)}
 /* 彩色光晕球停用：紫粉 blur 团是「AI 生成页面」的第一识别特征，这里只用白色光 */
 .lg-glow{display:none}
 .glow--blue,.glow--pink,.glow--mint,.glow--violet{background:none}
 .lg-in{position:relative; z-index:1}
-.lg--thin::before{opacity:.7}
-.lg--thick::before{opacity:.85}
-.lg--thin{background:rgba(255,255,255,.045)}
-.lg--thick{background:rgba(255,255,255,.11)}
 .lg--float{transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
-.lg--float:hover{transform:translateY(-3px); box-shadow:var(--sh2)}
+.lg--float:hover{transform:translateY(-3px); box-shadow:var(--glass-shadow-raised), inset 0 1px 0 var(--glass-inset)}
 .lg--pill{border-radius:var(--pill)}
 
 /* ---------- 排版 ---------- */
@@ -110,15 +112,15 @@ body.dusk{
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; padding:0 16px; border-radius:var(--pill); border:1px solid var(--edge-soft); background:rgba(255,255,255,.09); color:var(--ink); font:600 13.5px var(--font); cursor:pointer; transition:background .2s var(--ease),transform .2s var(--ease)}
 .btn:hover{background:rgba(255,255,255,.15)}
 .btn:active{transform:scale(.96)}
-.btn--primary{background:var(--blue); border-color:var(--blue); color:#fff}
-.btn--primary:hover{background:#2f97ff}
+.btn--primary{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(218,224,231,.94)); border-color:rgba(255,255,255,.72); color:#101419; box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 4px 14px rgba(0,0,0,.28)}
+.btn--primary:hover{background:linear-gradient(180deg,#fff,rgba(238,242,246,.98)); border-color:rgba(255,255,255,.9); color:#080b0f; box-shadow:inset 0 1px 0 #fff, 0 6px 18px rgba(0,0,0,.36)}
 .btn--ghost{background:transparent; border-color:transparent; color:var(--ink2)}
 .btn--ghost:hover{background:rgba(255,255,255,.07)}
 .search{display:flex; align-items:center; gap:9px; height:38px; padding:0 14px; border-radius:var(--pill); background:rgba(255,255,255,.06); border:1px solid var(--edge-soft); color:var(--ink3); font-size:13px}
 .chip{display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 15px; border-radius:var(--pill); font-size:13px; color:var(--ink2); background:rgba(255,255,255,.06); border:1px solid var(--edge-soft); cursor:pointer; transition:background .2s var(--ease),color .2s var(--ease)}
 .chip:hover{background:rgba(255,255,255,.12); color:var(--ink)}
 .chip:active{transform:scale(.97)}
-.chip.on{background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600}
+.chip.on{background:#fff; border-color:rgba(255,255,255,.9); color:#101419; font-weight:600; box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.22)}
 .field{height:38px; padding:0 14px; border-radius:var(--r-sm); width:100%; font:14px var(--font); color:var(--ink); background:rgba(255,255,255,.05); border:1px solid var(--edge-soft)}
 .field::placeholder{color:rgba(233,240,248,.36)}
 .field:focus{background:rgba(255,255,255,.08)}
@@ -169,10 +171,9 @@ body.dusk{
 .page-head .meta{margin-left:auto; font-size:12px; color:var(--ink3); text-align:right}
 .pager{display:flex; align-items:center; gap:6px; margin-left:auto}
 .pager a{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:8px;font-size:12.5px;color:var(--ink2);text-decoration:none;background:rgba(255,255,255,.07);border:1px solid var(--edge-soft)}
-.pager a.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pager a.on{background:#fff;color:#101419;border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(0,0,0,.22)}
 
 /* ---------- 深底（登录）在暗底上再加一档 ---------- */
-.dusk .lg{background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.12)}
 .dusk .field{background:rgba(255,255,255,.06)}
 .dusk a{color:#9ccbff}
 .dusk a:hover{color:#fff}

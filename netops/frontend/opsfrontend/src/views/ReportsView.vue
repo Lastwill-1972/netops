@@ -12,6 +12,7 @@ const DAYS = [7, 14, 30]
 const days = ref(30)
 const loading = ref(true)
 const exporting = ref(false)
+const trendExpanded = ref(false)
 const overview = ref(null)
 const causes = ref([])
 const teams = ref([])
@@ -90,7 +91,7 @@ const hours = (v) => Number(v || 0).toFixed(1)
 
 <template>
   <div class="rpt">
-    <PageHead title="统计报表" :sub="`趋势按近 ${days} 天统计；KPI 与占比为全量口径（后端 overview 不随天数变化）`">
+    <PageHead title="统计报表">
       <template #meta>
         <span v-if="updatedAt">更新 {{ updatedAt }}</span>
       </template>
@@ -132,8 +133,12 @@ const hours = (v) => Number(v || 0).toFixed(1)
             <div class="h2">近 {{ days }} 日趋势</div>
             <span class="lgd"><i class="ln ln--created" />工单新建</span>
             <span class="lgd"><i class="ln ln--closed" />工单闭环</span>
+            <span class="spacer" />
+            <button class="btn btn--sm btn--ghost" type="button" :aria-expanded="trendExpanded" @click="trendExpanded = !trendExpanded">
+              <AppIcon :name="trendExpanded ? 'left' : 'right'" :size="14" />{{ trendExpanded ? '收起' : '展开折线图' }}
+            </button>
           </div>
-          <div class="rpt-body">
+          <div v-if="trendExpanded" class="rpt-body">
             <TrendChart v-if="!loading && trend.length" :points="trend" />
             <div v-else-if="loading" class="sk-chart"><span class="skeleton" style="width: 100%; height: 100%" /></div>
             <EmptyState v-else text="区间内没有趋势数据" icon="chart" />
@@ -227,10 +232,10 @@ const hours = (v) => Number(v || 0).toFixed(1)
 
 <style scoped>
 .rpt { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0 }
-.rpt-mid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; flex: 1; min-height: 232px }
+.rpt-mid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; flex: 0 0 auto; min-height: 0; align-items:start }
 .rpt-card { display: flex; flex-direction: column; min-height: 0; min-width: 0 }
 .rpt-in { display: flex; flex-direction: column; height: 100%; min-height: 0 }
-.rpt-body { flex: 1; min-height: 0; padding: 2px 10px 8px; display: flex }
+.rpt-body { height:240px; min-height:240px; flex:0 0 auto; padding: 2px 10px 8px; display: flex }
 .rpt-body--cau { padding: 4px 16px 10px; flex-direction: column }
 .sk-kpi { padding: 16px 18px }
 .sk-chart { flex: 1; display: flex; padding: 4px 0 6px }
@@ -259,4 +264,5 @@ const hours = (v) => Number(v || 0).toFixed(1)
   .rpt-mid { grid-template-columns: 1.4fr 1fr }
   .cau { grid-template-columns: 70px 1fr 44px 22px; gap: 8px }
 }
+@media (max-width: 900px) { .rpt-mid { grid-template-columns:1fr; } }
 </style>

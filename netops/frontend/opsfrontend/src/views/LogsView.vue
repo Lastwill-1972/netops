@@ -5,6 +5,7 @@ import PagerBar from '@/components/PagerBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
 import { usePager } from '@/composables/usePager'
 import { toast } from '@/composables/useToast'
 import { logApi, metaApi } from '@/api/endpoints'
@@ -35,6 +36,16 @@ const { page, size, total, rows, loading, pages, load, go, reset } = usePager(
 
 const moduleLabel = (m) => MODULE_LABEL[m] || m || '—'
 const actionLabel = (a) => ACTION_LABEL[a] || a || '—'
+const moduleChartItems = computed(() => {
+  const counts = new Map()
+  for (const row of rows.value) {
+    const key = row.module || 'unknown'
+    counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  return [...counts.entries()].map(([code, value], i) => ({
+    label: moduleLabel(code), value, color: i === 0 ? 'var(--blue)' : 'var(--info)',
+  }))
+})
 
 const statChips = computed(() => {
   const m = meta.value
@@ -72,7 +83,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageHead title="操作日志" sub="全站写操作的审计流水，按时间倒序。需要 user:manage 权限。">
+  <PageHead title="操作日志">
     <template #meta>
       <span v-if="total" class="ink3">共 {{ total }} 条</span>
     </template>
@@ -96,22 +107,25 @@ onMounted(async () => {
 
   <section class="lg">
     <div class="lg-in">
-      <div class="panel-head">
-        <div class="row" style="gap: 6px">
+      <div class="module-filter-bar">
+        <span class="filter-caption">模块</span>
+        <div class="row log-filter-options" style="gap: 6px">
           <button
             v-for="m in MODULES"
             :key="m.code"
-            class="btn btn--sm"
+            class="chip"
             :class="{ on: moduleFilter === m.code }"
-            style="border-radius: 999px"
             @click="pickModule(m.code)"
           >{{ m.label }}</button>
         </div>
-        <div class="dim" style="font-size: 12px">
+        <span class="spacer" />
+        <div class="dim filter-count">
           <span v-if="loading">加载中…</span>
-          <span v-else>第 {{ page }} / {{ pages }} 页</span>
+          <span v-else>共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页</span>
         </div>
       </div>
+
+      <ExpandableLineChart title="操作模块统计" :items="moduleChartItems" note="当前页日志 · 点击展开" />
 
       <div class="panel-body" style="padding: 0">
         <table class="tbl">
@@ -156,6 +170,9 @@ onMounted(async () => {
 <style scoped>
 .stat-chip{font-size: 12px; color: var(--ink2)}
 .stat-chip b{color: var(--ink); font-weight: 600; margin-left: 4px}
-.btn.on{background: rgba(10,132,255,.22); border-color: rgba(10,132,255,.45); color: #cfe6ff}
+.module-filter-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:11px 16px; border-bottom:1px solid rgba(255,255,255,.08); }
+.filter-caption { font-size:12px; color:var(--ink3); }
+.log-filter-options { flex-wrap:wrap; }
+.filter-count { font-size:12px; }
 .tbl td.detail{max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2)}
 </style>

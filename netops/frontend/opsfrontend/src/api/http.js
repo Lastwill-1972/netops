@@ -20,6 +20,23 @@ export function setToken(t) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
+function friendlyHttpMessage(status, serverMessage = '') {
+  const message = String(serverMessage || '').trim()
+  const looksTechnical = /\b(exception|stack trace|sqlstate|invalid cors request|http\s*\d{3}|internal server error)\b|\bat\s+[\w.$]+\(/i.test(message)
+  if (message && !looksTechnical) return message
+  const fallback = {
+    400: '提交内容有误，请检查后重试。',
+    403: '当前账号没有执行此操作的权限。',
+    404: '没有找到相关内容，可能已被删除或更新。',
+    409: '数据已发生变化，请刷新页面后重试。',
+    413: '提交内容过大，请精简后重试。',
+    429: '操作太频繁，请稍后再试。',
+  }
+  if (fallback[status]) return fallback[status]
+  if (status >= 500) return '服务暂时开了小差，请稍后重试。'
+  return '操作未能完成，请检查后重试。'
+}
+
 function withQuery(path, query) {
   if (!query) return path
   const qs = Object.entries(query)
@@ -42,7 +59,7 @@ export async function request(path, { method = 'GET', body, query } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch (e) {
-    throw new ApiError(-1, '后端没有响应（' + (BASE || '同源') + '），确认 ops 服务已启动')
+    throw new ApiError(-1, '暂时无法连接服务，请检查网络后重试。')
   }
 
   const text = await res.text()
@@ -54,10 +71,8 @@ export async function request(path, { method = 'GET', body, query } = {}) {
     throw new ApiError(401, (json && json.msg) || '登录已过期，请重新登录')
   }
   if (!res.ok || !json || json.code !== 0) {
-    if (res.status === 403 && /cors/i.test(text || '')) {
-    throw new ApiError(403, `跨域请求被后端拒绝（403 Invalid CORS request）。当前页面来源 ${location.origin}，API 基址 ${BASE || '同源 /api'}；后端只放行 http://localhost:5173 与 http://127.0.0.1:5173。用 npm run dev / npm run preview 且地址栏也是 5173 或 4173 才能走代理`)
-  }
-  throw new ApiError((json && json.code) || res.status, (json && json.msg) || `HTTP ${res.status}`)
+    const status = (json && json.code) || res.status
+    throw new ApiError(status, friendlyHttpMessage(res.status, json && json.msg))
   }
   return json.data
 }
@@ -71,7 +86,7 @@ export const del = (path) => request(path, { method: 'DELETE' })
 export async function download(path, query, fallbackName) {
   const token = getToken()
   const res = await fetch(BASE + withQuery(path, query), { headers: token ? { Authorization: 'Bearer ' + token } : {} })
-  if (!res.ok) throw new ApiError(res.status, '导出失败（HTTP ' + res.status + '）')
+  if (!res.ok) throw new ApiError(res.status, friendlyHttpMessage(res.status))
   const blob = await res.blob()
   const cd = res.headers.get('Content-Disposition') || ''
   // RFC 5987：filename*=UTF-8''%E8%BF%90... 优先，filename="ascii" 兜底（后端两个都给）

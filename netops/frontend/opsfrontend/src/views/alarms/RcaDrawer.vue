@@ -10,6 +10,7 @@ import EmptyState from '@/components/EmptyState.vue'
 const props = defineProps({
   alarm: { type: Object, default: null },
 })
+const emit = defineEmits(['ask-ai'])
 const open = defineModel('open', { type: Boolean, default: false })
 
 const data = ref(null)
@@ -162,6 +163,9 @@ watch([open, () => props.alarm?.id], ([v]) => {
     <template #foot>
       <span class="ink3">根因建议由模型给出，采纳与处置由值班员决定</span>
       <span class="spacer" />
+      <button class="btn btn--sm" type="button" :disabled="!props.alarm" @click="emit('ask-ai')">
+        <AppIcon name="ai" :size="14" />问 AI
+      </button>
       <button class="btn btn--ghost btn--sm" type="button" @click="open = false">关闭</button>
     </template>
   </BaseDrawer>

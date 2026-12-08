@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { alarmApi, deviceApi, statsApi, ticketApi } from '@/api/endpoints'
 import { useAuthStore } from '@/stores/auth'
@@ -13,23 +13,57 @@ import AppIcon from '@/components/AppIcon.vue'
 import LevelTag from '@/components/LevelTag.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+
+const ROLE_HOME = {
+  DUTY: {
+    title: '值班工作台', queueStatus: 'PENDING_DISPATCH', queueTitle: '待派单工单',
+    queueNote: '值班登记的告警工单会进入派单队列',
+    quick: ['alarms', 'tickets', 'assets', 'ai'],
+  },
+  LEADER: {
+    title: '班组工作台', queueStatus: 'PENDING_DISPATCH', queueTitle: '待派单工单',
+    queueNote: '优先处理待派单任务，跟进班组工单流转',
+    quick: ['tickets', 'alarms', 'reports', 'ai'],
+  },
+  ENGINEER: {
+    title: '检修工作台', queueStatus: 'PROCESSING', queueTitle: '处理中工单',
+    queueNote: '跟进处理中任务，及时提交处置结果',
+    quick: ['tickets', 'alarms', 'assets', 'ai'],
+  },
+  MANAGER: {
+    title: '验收工作台', queueStatus: 'PENDING_ACCEPT', queueTitle: '待验收工单',
+    queueNote: '检查处理结果并完成验收或退回',
+    quick: ['tickets', 'reports', 'alarms', 'ai'],
+  },
+  ADMIN: {
+    title: '运维总览', queueStatus: 'PENDING_DISPATCH', queueTitle: '待派单工单',
+    queueNote: '查看当前待派单任务与平台运行情况',
+    quick: ['alarms', 'tickets', 'assets', 'reports', 'logs', 'ai'],
+  },
+  DEFAULT: {
+    title: '运维工作台', queueStatus: 'PENDING_DISPATCH', queueTitle: '待派单工单',
+    queueNote: '查看当前待办工单',
+    quick: ['alarms', 'tickets', 'assets', 'reports', 'logs', 'ai'],
+  },
+}
+const roleCode = computed(() => auth.user?.roleCode || '')
+const profile = computed(() => ROLE_HOME[roleCode.value] || ROLE_HOME.DEFAULT)
 
 const canStat = auth.hasPerm('stat:view')
 // stat：有统计权限，走 /api/stats/overview；live：没有权限（或统计接口挂了）时用分页 total 实时凑数
 const mode = ref(canStat ? 'stat' : 'live')
 const live = computed(() => mode.value === 'live')
 
-const clock = ref('')
 const updatedAt = ref('')
 function nowText() {
   const d = new Date()
   const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return `${p(d.getHours())}:${p(d.getMinutes())}`
 }
-let clockTimer = null
 
 const kpi = ref({ alarmTotal: '—', ticketOpen: '—', overdueOpen: '—', ticketClosed: '—', avgHandleHours: '—' })
 const pendingAlarm = ref(null)
@@ -46,13 +80,13 @@ const ticketRows = ref([])
 const ticketTotal = ref(0)
 const ticketLoading = ref(true)
 const ticketError = ref('')
-
-const sub = computed(() => {
-  const who = auth.displayName || '值班员'
-  if (pendingAlarm.value === null) return `${who}，正在汇总本班告警…`
-  if (pendingAlarm.value === 0) return `${who}，本班暂无待处理告警`
-  return `${who}，本班还有 ${pendingAlarm.value} 条待处理告警`
-})
+const queueStats = ref([])
+const TICKET_STAGES = [
+  { code: 'PENDING_DISPATCH', label: '待派单', color: 'var(--warn)' },
+  { code: 'PROCESSING', label: '处理中', color: 'var(--blue)' },
+  { code: 'PENDING_ACCEPT', label: '待验收', color: 'var(--info)' },
+  { code: 'CLOSED', label: '已关闭', color: 'var(--ok)' },
+]
 
 const LIVE_NOTE = '无统计权限，实时计数'
 const NO_METRIC = '无统计权限，无该指标'
@@ -86,15 +120,15 @@ const kpiCards = computed(() => [
   },
 ])
 
-const QUICK = [
-  { label: '新建工单', icon: 'plus', to: '/tickets', perm: 'ticket:view', desc: '登记故障并派单' },
-  { label: '告警监控', icon: 'alarm', to: '/alarms', perm: 'alarm:view', desc: '实时告警与建单' },
-  { label: '站点台账', icon: 'site', to: '/assets', perm: 'site:view', desc: '站点、设备与链路' },
-  { label: '统计报表', icon: 'chart', to: '/reports', perm: 'stat:view', desc: '趋势与班组绩效' },
-  { label: '操作日志', icon: 'log', to: '/logs', perm: 'user:manage', desc: '关键操作留痕' },
-  { label: '智能问答', icon: 'ai', perm: 'ai:ask', desc: '让 AI 先过一遍' },
-]
-const quickList = computed(() => QUICK.filter((q) => auth.hasPerm(q.perm)))
+const QUICK = {
+  alarms: { label: '告警监控', icon: 'alarm', to: '/alarms', perm: 'alarm:view', desc: '查看告警并登记工单' },
+  tickets: { label: '工单管理', icon: 'ticket', to: '/tickets', perm: 'ticket:view', desc: '处理当前岗位待办' },
+  assets: { label: '站点与设备', icon: 'site', to: '/assets', perm: 'site:view', desc: '查询站点设备台账' },
+  reports: { label: '统计报表', icon: 'chart', to: '/reports', perm: 'stat:view', desc: '查看工单与班组统计' },
+  logs: { label: '操作日志', icon: 'log', to: '/logs', perm: 'user:manage', desc: '追溯平台操作记录' },
+  ai: { label: '智能问答', icon: 'ai', perm: 'ai:ask', desc: '查询规程与处置建议' },
+}
+const quickList = computed(() => profile.value.quick.map((key) => QUICK[key]).filter((q) => q && auth.hasPerm(q.perm)))
 
 function runQuick(q) {
   if (q.to) return router.push(q.to)
@@ -116,18 +150,7 @@ async function loadKpi() {
       }
       return
     }
-    const [pd, pr, pa] = await Promise.all([
-      ticketApi.page({ page: 1, size: 1, status: 'PENDING_DISPATCH' }),
-      ticketApi.page({ page: 1, size: 1, status: 'PROCESSING' }),
-      ticketApi.page({ page: 1, size: 1, status: 'PENDING_ACCEPT' }),
-    ])
-    kpi.value = {
-      alarmTotal: pendingAlarm.value,
-      ticketOpen: (pd?.total || 0) + (pr?.total || 0) + (pa?.total || 0),
-      overdueOpen: '—',
-      ticketClosed: '—',
-      avgHandleHours: '—',
-    }
+    kpi.value = { ...kpi.value, alarmTotal: pendingAlarm.value, overdueOpen: '—', ticketClosed: '—', avgHandleHours: '—' }
   } catch (e) {
     // 统计接口 403/超时：降级成实时计数，不让整屏跟着挂
     if (mode.value === 'stat') { mode.value = 'live'; return loadKpi() }
@@ -169,9 +192,17 @@ async function loadTickets() {
   ticketLoading.value = true
   ticketError.value = ''
   try {
-    const page = await ticketApi.page({ page: 1, size: 5, status: 'PENDING_DISPATCH' })
+    const [page, ...counts] = await Promise.all([
+      ticketApi.page({ page: 1, size: 5, status: profile.value.queueStatus }),
+      ...TICKET_STAGES.map((stage) => ticketApi.page({ page: 1, size: 1, status: stage.code })),
+    ])
     ticketRows.value = page?.list || []
     ticketTotal.value = page?.total || 0
+    queueStats.value = TICKET_STAGES.map((stage, i) => ({ ...stage, value: counts[i]?.total ?? null }))
+    if (live.value) {
+      const open = queueStats.value.filter((item) => item.code !== 'CLOSED').reduce((sum, item) => sum + (Number(item.value) || 0), 0)
+      kpi.value.ticketOpen = open
+    }
   } catch (e) {
     ticketError.value = e?.message || '工单加载失败'
     toast.err(e)
@@ -184,18 +215,15 @@ const deviceOf = (row) => deviceNames.value[row.deviceId] || (row.deviceId ? `�
 const overdue = (row) => isOverdue(row.deadlineTime)
 
 onMounted(() => {
-  clock.value = nowText()
-  clockTimer = setInterval(() => { clock.value = nowText() }, 20000)
   Promise.all([loadKpi(), loadAlarms(), loadTickets()]).finally(() => { updatedAt.value = nowText() })
 })
-onBeforeUnmount(() => clearInterval(clockTimer))
 </script>
 
 <template>
   <div class="dash">
-    <PageHead title="工作台" :sub="sub">
+    <PageHead :title="profile.title">
       <template #meta>
-        <div>当前 {{ clock }}</div>
+        <div>{{ auth.displayName }} · {{ auth.user?.roleName || '运维人员' }}</div>
         <div style="margin-top: 2px">数据更新 {{ updatedAt || '—' }}</div>
       </template>
     </PageHead>
@@ -211,6 +239,8 @@ onBeforeUnmount(() => clearInterval(clockTimer))
         :dot="c.dot || ''"
       />
     </div>
+
+    <ExpandableLineChart title="工单状态统计" :items="queueStats" note="全量工单 · 点击展开" />
 
     <div class="q-grid">
       <button v-for="q in quickList" :key="q.label" class="lg lg--float q" type="button" @click="runQuick(q)">
@@ -280,7 +310,7 @@ onBeforeUnmount(() => clearInterval(clockTimer))
       <section class="lg panel panel--ticket">
         <div class="lg-in panel-in">
           <div class="panel-head">
-            <div class="h2">待派单工单</div>
+            <div class="h2">{{ profile.queueTitle }}</div>
             <span class="ink3">共 {{ ticketTotal }} 单</span>
           </div>
 
@@ -309,11 +339,11 @@ onBeforeUnmount(() => clearInterval(clockTimer))
           <EmptyState
             v-else
             icon="ticket"
-            :text="ticketError || '没有待派单的工单'"
+            :text="ticketError || '当前没有' + profile.queueTitle"
           />
 
           <div class="panel-foot">
-            <span>派单后由对应班组接单处理</span>
+            <span>{{ profile.queueNote }}</span>
             <button class="link" type="button" @click="router.push('/tickets')">查看全部 ›</button>
           </div>
         </div>

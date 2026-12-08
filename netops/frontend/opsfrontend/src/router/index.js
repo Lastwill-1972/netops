@@ -9,7 +9,7 @@ const routes = [
     component: () => import('@/layouts/AppShell.vue'),
     children: [
       { path: '', redirect: '/dashboard' },
-      { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: '工作台' } },
+      { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: '用户主页' } },
       { path: 'alarms', name: 'alarms', component: () => import('@/views/AlarmsView.vue'), meta: { title: '告警监控', perm: 'alarm:view' } },
       { path: 'tickets', name: 'tickets', component: () => import('@/views/TicketsView.vue'), meta: { title: '工单管理', perm: 'ticket:view' } },
       { path: 'assets', name: 'assets', component: () => import('@/views/AssetsView.vue'), meta: { title: '站点与设备', perm: 'site:view' } },

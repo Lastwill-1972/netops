@@ -21,6 +21,19 @@ body { overflow: hidden; }
 .strong { color: var(--ink); font-weight: 600 }
 .spacer { margin-left: auto }
 
+/* 运维工作区：标题简洁，操作固定靠右，筛选与查询控件保持同一节奏 */
+.page-head { align-items: center; min-height: 38px; padding: 0 2px; }
+.page-head .h1 { font-size: 27px; }
+.page-head .meta { margin-left: auto; }
+.page-head > .row { flex: 0 0 auto; margin-left: 4px; }
+.page-head .btn, .filters .btn, .filters .chip { min-height: 34px; }
+.filters .frow { row-gap: 8px; }
+.filters .btn--ghost { border-color: var(--edge-soft); }
+.act { justify-content: flex-end; }
+.act .btn { min-width: 48px; }
+.modal .modal-foot .btn, .drawer .panel-foot .btn { min-width: 92px; }
+.modal--profile { background: rgba(13,16,20,.48); }
+
 /* 按钮小尺寸与危险态 */
 .btn--sm { height: 30px; padding: 0 12px; font-size: 12.5px }
 .btn--danger { background: rgba(255,69,58,.18); border-color: rgba(255,69,58,.38); color: #ffb3ad }
@@ -93,3 +106,22 @@ select.field option { background: #14181d; color: var(--ink) }
 .captcha-box { display: flex; gap: 10px }
 .captcha-box .field { flex: 1 }
 .captcha-img { width: 118px; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--edge-soft); background: rgba(255,255,255,.9); cursor: pointer; object-fit: cover }
+
+@media (max-width: 900px) {
+  .page-head { flex-wrap: wrap; }
+  .page-head .meta { margin-left: auto; }
+  .page-head > .row { margin-left: auto; }
+  .filters .frow { align-items: center; }
+  .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .page-head { gap: 8px; }
+  .page-head .h1 { font-size: 23px; }
+  .page-head .meta { width: 100%; margin-left: 0; text-align: left; }
+  .page-head > .row { width: 100%; margin-left: 0; }
+  .page-head > .row .btn { flex: 1; }
+  .filters .field { max-width: 100%; }
+  .g5, .g4, .g3, .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .shell { gap: 9px; padding: 9px; }
+}

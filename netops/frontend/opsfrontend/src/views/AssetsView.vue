@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import PageHead from '@/components/PageHead.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BaseModal from '@/components/BaseModal.vue'
@@ -10,8 +11,10 @@ import { usePager } from '@/composables/usePager'
 import { useDict } from '@/composables/useDict'
 import { toast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
 const canSiteEdit = computed(() => auth.hasPerm('site:edit'))
 const canDeviceEdit = computed(() => auth.hasPerm('device:edit'))
 const canImport = computed(() => auth.hasPerm('device:import'))
@@ -27,17 +30,33 @@ const RUN_STATE = {
 const runState = (code) => RUN_STATE[code] || { text: code || '—', cls: '' }
 
 /* ---------- 列表 ---------- */
-const tab = ref('site')
+const tab = ref(route.query.tab === 'device' ? 'device' : 'site')
+const siteKw = ref(typeof route.query.kw === 'string' && tab.value === 'site' ? route.query.kw : '')
 
-const sitePager = usePager((q) => siteApi.page(q), { size: 10 })
+const sitePager = usePager((q) => siteApi.page({ ...q, kw: siteKw.value || undefined }), { size: 10 })
 const { page: sitePage, size: siteSize, total: siteTotal, rows: siteRows, loading: siteLoading, pages: sitePages, load: loadSitePage, go: goSitePage } = sitePager
 
-const filters = reactive({ kw: '', siteId: '', deviceType: '' })
+const filters = reactive({ kw: tab.value === 'device' && typeof route.query.kw === 'string' ? route.query.kw : '', siteId: '', deviceType: '' })
 const devicePager = usePager((q) => deviceApi.page({ ...q, ...filters }), { size: 10 })
 const { page: devicePage, size: deviceSize, total: deviceTotal, rows: deviceRows, loading: deviceLoading, pages: devicePages, load: loadDevicePage, reset: resetDevicePage, go: goDevicePage } = devicePager
 
 const siteOptions = ref([])
 const siteNameOf = (id) => siteOptions.value.find((s) => s.id === id)?.siteName || '—'
+const chartItems = computed(() => {
+  const rows = tab.value === 'site' ? siteRows.value : deviceRows.value
+  const key = tab.value === 'site' ? 'siteType' : 'deviceType'
+  const labels = tab.value === 'site' ? siteTypes.value : deviceTypes.value
+  const counts = new Map()
+  for (const row of rows) {
+    const code = row[key] || 'UNKNOWN'
+    counts.set(code, (counts.get(code) || 0) + 1)
+  }
+  return [...counts.entries()].map(([code, value], i) => ({
+    label: labels.find((item) => item.dictCode === code)?.dictName || (code === 'UNKNOWN' ? '未分类' : code),
+    value,
+    color: i === 0 ? 'var(--blue)' : 'var(--info)',
+  }))
+})
 
 async function loadSiteOptions() {
   try { siteOptions.value = await siteApi.all() } catch (e) { toast.err(e) }
@@ -54,6 +73,9 @@ function refreshCurrent() {
 }
 function searchDevices() {
   resetDevicePage().catch((e) => toast.err(e))
+}
+function searchSites() {
+  sitePager.reset().catch((e) => toast.err(e))
 }
 function resetFilters() {
   filters.kw = ''
@@ -233,11 +255,23 @@ onMounted(async () => {
   loadDeviceTypes().catch((e) => toast.err(e))
   await Promise.all([refreshSites(), refreshDevices(), loadSiteOptions()])
 })
+
+watch(() => [route.query.tab, route.query.kw], ([nextTab, nextKw]) => {
+  if (nextTab === 'device') {
+    tab.value = 'device'
+    filters.kw = typeof nextKw === 'string' ? nextKw : ''
+    searchDevices()
+  } else if (nextTab === 'site' || typeof nextKw === 'string') {
+    tab.value = 'site'
+    siteKw.value = typeof nextKw === 'string' ? nextKw : ''
+    searchSites()
+  }
+})
 </script>
 
 <template>
   <div class="assets">
-    <PageHead title="站点与设备" sub="站点台账与设备清单，支持 xlsx 批量导入">
+    <PageHead title="站点与设备">
       <template #actions>
         <button class="chip" :class="{ on: tab === 'site' }" type="button" @click="tab = 'site'">
           <AppIcon name="site" :size="15" />站点<span class="n">{{ siteTotal }}</span>
@@ -247,6 +281,13 @@ onMounted(async () => {
         </button>
       </template>
     </PageHead>
+
+    <ExpandableLineChart
+      v-if="tab === 'site'"
+      title="站点类型统计"
+      :items="chartItems"
+      note="当前页站点 · 点击展开"
+    />
 
     <div class="lg">
       <div class="lg-in">
@@ -266,6 +307,14 @@ onMounted(async () => {
             </button>
           </div>
 
+          <div class="filters asset-search">
+            <label class="kwbox">
+              <AppIcon name="search" :size="15" />
+              <input v-model="siteKw" class="field" type="search" placeholder="站点编号 / 名称" aria-label="搜索站点" @keyup.enter="searchSites" />
+            </label>
+            <button class="btn btn--sm btn--primary" type="button" @click="searchSites">查询</button>
+            <button v-if="siteKw" class="btn btn--sm btn--ghost" type="button" @click="siteKw = ''; searchSites()">重置</button>
+          </div>
           <div class="tblwrap" :class="{ busy: siteLoading }" :aria-busy="siteLoading">
             <table class="tbl">
               <colgroup>
@@ -354,6 +403,8 @@ onMounted(async () => {
             <button class="btn btn--sm" type="button" @click="searchDevices">查询</button>
             <button class="btn btn--sm btn--ghost" type="button" @click="resetFilters">重置</button>
           </div>
+
+          <ExpandableLineChart class="asset-chart" title="设备类型统计" :items="chartItems" note="当前页设备 · 点击展开" />
 
           <div class="tblwrap" :class="{ busy: deviceLoading }" :aria-busy="deviceLoading">
             <table class="tbl tbl--dev">
@@ -571,6 +622,7 @@ onMounted(async () => {
 .spacer { margin-left: auto; }
 .panel-head { flex-wrap: wrap; row-gap: 8px; }
 .panel-head .row .h2 { margin-right: 0; }
+.assets > .lg > .lg-in { display:flex; flex-direction:column; gap:10px; }
 
 .tblwrap { overflow: hidden; }
 .tblwrap.busy { opacity: .55; transition: opacity .2s var(--ease); }
@@ -588,7 +640,6 @@ onMounted(async () => {
 .kwbox svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink3); pointer-events: none; }
 .kwbox .field { padding-left: 36px; }
 .sel { width: auto; min-width: 148px; flex: 0 0 auto; }
-
 .hidden-file { display: none; }
 .req { color: #ff9d95; }
 
