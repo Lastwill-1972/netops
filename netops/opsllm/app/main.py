@@ -27,6 +27,7 @@ def health() -> dict:
         "status": "up",
         "clauses": qa_service.clause_count,
         "llm": qa_service.chain is not None,
+        "chat": qa_service.chat is not None,
         "model": settings.ai_model,
         "retrieval": "bm25",
         "rca_graph": ["select", "judge", "validate"],

@@ -33,8 +33,8 @@ public class AiClient {
                 .build();
     }
 
-    public Optional<AiDtos.QaResp> qa(String question) {
-        return post("/qa", new AiDtos.QaReq(question, null), AiDtos.QaResp.class);
+    public Optional<AiDtos.QaResp> qa(String question, List<AiDtos.ChatTurn> history) {
+        return post("/qa", new AiDtos.QaReq(question, null, history == null ? List.of() : history), AiDtos.QaResp.class);
     }
 
     public Optional<AiDtos.RcaResp> rca(List<AiDtos.Alarm> alarms, List<AiDtos.Link> links, int windowMinutes) {

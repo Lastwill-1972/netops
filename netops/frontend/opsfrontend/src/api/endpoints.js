@@ -100,5 +100,5 @@ export const dictApi = {
 }
 
 export const aiApi = {
-  ask: (question) => post('/api/ai/ask', { question }),
+  ask: (question, history = []) => post('/api/ai/ask', { question, history }),
 }

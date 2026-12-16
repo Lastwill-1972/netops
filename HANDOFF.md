@@ -62,6 +62,7 @@
   - **探针账号清理**：联调遗留的 12 个 DUTY 探针账号（`probe3317`、`probe883`、`cs641`、`vx43956`、`fx16715`、`lastwill01` 等）已逻辑删除；库里只剩 5 个演示账号（admin / duty / leader / engineer / manager）。当前数据量：告警 27、工单 14（待派单 12 / 处理中 1 / 已关闭 1）、站点 5、设备 7、班组 2 启用、字典 30、用户 5。
   - **检索增强**：`opsllm/app/retriever.py` 增加查询侧同义词扩展 `SYNONYMS`（掉线/断线/失联/退服→离线、断电/停电/市电→失电/交流输入、环回/自环→环路、光衰→光功率、坏了/损坏→故障、多久→时限 等，只扩查询不动索引）；《光传输设备故障处理规程》补了「第七条 环路风暴处置」（条款 18→19）。实测 `/qa`「端口环回导致广播风暴怎么处理」→ 命中第七条，`mode=llm`；「设备掉线了怎么办」→ 命中第四条 设备离线处置；「今天天气怎么样」→ `rule` / `hit=false`。
   - **前端卡片布局修复**：KPI 摘要改响应式网格（去掉横向滚动条）、统计卡横向轨道移出 `overflow:hidden` 裁切容器并留出阴影空间、取消密集卡片的悬浮位移大阴影、窄屏表格改为卡片内横向滚动（390px 无整页横向溢出）。
+  - **智能问答双模式（2026-12-16 晚补充）**：`opsllm/app/qa.py` 把问答拆成两条路径——检索命中走原规程 RAG（`mode=llm`，带条款出处和引用校验）；未命中时不再直接回「资料里没有相关规定」，只要配置了模型 key 就走通用助手对话链（`mode=chat`，`prompts.CHAT_PROMPT`，可带最近几轮 `history`），无 key 时才回退 `rule`。请求 `QaRequest` 新增可选 `history: [{role, content}]`；后端 `AiAskReq` 同步加 `history`（`AiService.sanitizeHistory` 截最近 12 条、单条 1000 字、角色只认 user/assistant），`/api/ai/ask` 兼容不传 history 的旧请求；`/health` 新增 `"chat": true`。前端 `AiDrawer.vue` 自动带最近 8 条历史、区分展示「命中知识库 / 规程问答」与「通用对话」标签、加「清空对话」与通用示例问题。实测：`你好，你是谁？` → chat；`我今天心情有点差，陪我聊两句` → chat；带上下文追问「我刚才说我叫什么？在哪个城市？」→ 答出小陈/成都；`光模块收光功率过低怎么处理`、`端口环回导致广播风暴怎么处理` → 仍 llm + 出处；无 key 单测未命中 → rule。
   - **文档**：根 `README.md`、`netops/README.md`（新增「模拟网管告警」）、`backend/ops/README-redis.md`（离线 Maven 构建说明）、`opsllm/README.md`、`frontend/opsfrontend/README.md` 均已同步。
 
 ## 5. 常用操作

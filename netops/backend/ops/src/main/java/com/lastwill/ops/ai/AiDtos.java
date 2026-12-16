@@ -13,14 +13,18 @@ public final class AiDtos {
     private AiDtos() {
     }
 
+    /** 最近几轮对话（通用助手对话模式下带给模型）。 */
+    public record ChatTurn(String role, String content) {
+    }
+
     /** 对应 schemas.QaRequest。 */
-    public record QaReq(String question, @JsonProperty("top_k") Integer topK) {
+    public record QaReq(String question, @JsonProperty("top_k") Integer topK, List<ChatTurn> history) {
     }
 
     public record QaSource(String id, String doc, String clause, String text, Double score) {
     }
 
-    /** 对应 schemas.QaResponse；mode 是 llm 还是 rule/mock，前端要显示出来。 */
+    /** 对应 schemas.QaResponse；mode 是 llm / chat / rule / mock，前端要显示出来。 */
     public record QaResp(String answer, List<QaSource> sources, Boolean hit, String mode) {
     }
 

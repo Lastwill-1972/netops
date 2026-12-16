@@ -25,6 +25,6 @@ public class AiController {
     @PostMapping("/ask")
     @RequirePerm(Perms.AI_ASK)
     public Result<AiAnswerResp> ask(@Valid @RequestBody AiAskReq req) {
-        return Result.ok(aiService.ask(req.question()));
+        return Result.ok(aiService.ask(req.question(), req.history()));
     }
 }

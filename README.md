@@ -1,7 +1,7 @@
 # 电力通信运维平台 · netops
 
 一个可运行的电力通信网运维系统：值班员接入告警 → 建单 → 派单 → 处理 → 验收闭环，
-并带一个基于大模型的**规程问答**与**告警根因分析**。前端、后端、智能服务三层都在本仓库，
+并带一个基于大模型的**规程问答（命中条款会标出处）**、**通用助手对话**与**告警根因分析**。前端、后端、智能服务三层都在本仓库，
 本机一条命令拉起全部服务。
 
 ```
@@ -38,7 +38,7 @@
 
 - **前端**：Vue 3.5 + Vite 8 + vue-router + Pinia，全部手写 CSS（`src/styles/tokens.css` 是唯一材质层），无 UI 组件库
 - **后端**：Spring Boot 4 + MyBatis-Plus + JWT + Spring Data Redis，83 个 Java 源文件
-- **智能服务**：FastAPI + LangChain（BM25 条款召回）+ LangGraph（根因三段图），模型走 DeepSeek
+- **智能服务**：FastAPI + LangChain（BM25 条款召回 + 查询侧同义词扩展，检索不到时转通用助手对话）+ LangGraph（根因三段图），模型走 DeepSeek
 - **存储**：MySQL 8（`netops/sql/schema.sql` 建表 + 种子数据）、Redis 7
 
 ## 快速开始
@@ -92,7 +92,7 @@ netops/
   所以换角色不用改前端。
 - **Redis 的四种用法**：验证码、告警去重、字典/站点/概览缓存（版本号失效，写入即 bump）、登录失败限流；
   全部 try/catch 包着，Redis 挂掉只降级不影响接口。
-- **AI 一定不 500**：模型超时、无 key、检索不中，分别降级成 `mode=rule` / `mode=mock` 并如实标注，
+- **AI 一定不 500**：模型超时、无 key、检索不中，都不会报错——规程检索命中走 RAG（`mode=llm`，带条款出处）；检索不到时转通用助手对话（`mode=chat`，可结合最近几轮上下文，不带出处）；无 key 或模型失败分别降级成 `mode=rule` / `mode=mock` 并如实标注，
   前端把 `degraded` 标签显示出来，而不是假装给出了结论。
 
 ## 已知限制
@@ -101,7 +101,7 @@ netops/
 - `/api/stats/*` 统一按 `days`（近 N 天、含今天）过滤：概览、故障原因、班组对比、趋势与导出口径一致；工作台固定看近 30 天，报表页可切 7/14/30 天；
 - 告警只能用北向接入口 `POST /api/alarms/ingest` 写入（`X-Alarm-Token` 口令），没有后台补录界面；`netops/scripts/simulate-alarms.ps1` 是配套的网管告警模拟器，可按需灌入一批贴近真实设备的告警（用法见 [netops/README.md](netops/README.md)「模拟网管告警」）；
 - 检索是 BM25（中文 bigram，加查询侧口语→书面词同义词扩展），不是向量检索；规程里没写的主题会返回「资料里没有相关规定」；
-- 智能服务需要 `opsllm/.env` 里的 `AI_API_KEY`，没有 key 时问答退化为抽取式、根因退化为规则。
+- 智能服务需要 `opsllm/.env` 里的 `AI_API_KEY`：有 key 时规程问答、通用对话、根因分析都走模型；没有 key 时问答退化为原文摘录 / 「资料里没有相关规定」，根因退化为规则打分。
 
 ## 文档
 

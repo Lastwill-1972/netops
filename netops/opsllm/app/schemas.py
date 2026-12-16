@@ -3,9 +3,15 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
+class ChatTurn(BaseModel):
+    role: str = "user"
+    content: str = Field(default="", max_length=2000)
+
+
 class QaRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     top_k: Optional[int] = None
+    history: List[ChatTurn] = Field(default_factory=list)
 
 
 class SourceItem(BaseModel):

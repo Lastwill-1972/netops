@@ -7,7 +7,7 @@ from langchain_core.runnables import Runnable
 from langchain_openai import ChatOpenAI
 
 from .llm import get_model
-from .prompts import QA_PROMPT, RCA_PROMPT
+from .prompts import CHAT_PROMPT, QA_PROMPT, RCA_PROMPT
 
 CITE_RE = re.compile(r"\[S(\d+)\]")
 
@@ -36,6 +36,14 @@ def qa_chain() -> Optional[Runnable]:
     if model is None:
         return None
     return QA_PROMPT | model | StrOutputParser()
+
+
+def chat_chain() -> Optional[Runnable]:
+    """通用助手对话链：检索不到规程条款时兜底，不要求也不校验 [Sn] 引用。"""
+    model: Optional[ChatOpenAI] = get_model()
+    if model is None:
+        return None
+    return CHAT_PROMPT | model | StrOutputParser()
 
 
 def rca_chain() -> Optional[Runnable]:

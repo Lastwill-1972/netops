@@ -5,6 +5,7 @@ import com.lastwill.ops.ai.AiDtos;
 import com.lastwill.ops.common.BizException;
 import com.lastwill.ops.config.AiProps;
 import com.lastwill.ops.dto.AiAnswerResp;
+import com.lastwill.ops.dto.AiAskReq;
 import com.lastwill.ops.dto.AiSource;
 import com.lastwill.ops.dto.RcaSuggestionResp;
 import com.lastwill.ops.entity.AlAlarm;
@@ -49,9 +50,12 @@ public class AiService {
         this.dictService = dictService;
     }
 
-    /** 规程问答：出处由检索先编号，模型只能引用编号，返回前再校验一遍。 */
-    public AiAnswerResp ask(String question) {
-        return aiClient.qa(question)
+    /**
+     * 智能问答：先检索规程库，命中走 RAG（带条款出处）；没命中时 opsllm 会转成通用助手对话（mode=chat）。
+     * history 只取最近 12 条、单条截到 1000 字，角色只认 user / assistant，避免前端脏数据撑爆请求。
+     */
+    public AiAnswerResp ask(String question, List<AiAskReq.ChatTurn> history) {
+        return aiClient.qa(question, sanitizeHistory(history))
                 .map(r -> new AiAnswerResp(
                         r.answer(),
                         r.sources() == null ? List.of() : r.sources().stream()
@@ -63,6 +67,29 @@ public class AiService {
                 .orElseGet(() -> new AiAnswerResp(
                         "智能服务暂时不可用，请稍后重试，或直接查阅规程原文。",
                         List.of(), false, "offline", true));
+    }
+
+    private List<AiDtos.ChatTurn> sanitizeHistory(List<AiAskReq.ChatTurn> history) {
+        if (history == null || history.isEmpty()) {
+            return List.of();
+        }
+        List<AiAskReq.ChatTurn> clean = history.stream()
+                .filter(Objects::nonNull)
+                .filter(t -> t.content() != null && !t.content().isBlank())
+                .toList();
+        if (clean.size() > 12) {
+            clean = clean.subList(clean.size() - 12, clean.size());
+        }
+        List<AiDtos.ChatTurn> turns = new ArrayList<>();
+        for (AiAskReq.ChatTurn t : clean) {
+            boolean assistant = "assistant".equalsIgnoreCase(t.role()) || "ai".equalsIgnoreCase(t.role());
+            String content = t.content().strip();
+            if (content.length() > 1000) {
+                content = content.substring(0, 1000);
+            }
+            turns.add(new AiDtos.ChatTurn(assistant ? "assistant" : "user", content));
+        }
+        return turns;
     }
 
     /**
