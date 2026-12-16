@@ -16,7 +16,7 @@ cd D:\Paper\netops\opsllm
 健康检查：`GET http://127.0.0.1:8081/health`
 
 ```json
-{"status":"up","clauses":18,"llm":true,"model":"deepseek-chat","retrieval":"bm25","cache":true,"rca_graph":["select","judge","validate"]}
+{"status":"up","clauses":19,"llm":true,"model":"deepseek-chat","retrieval":"bm25","cache":true,"rca_graph":["select","judge","validate"]}
 ```
 
 `llm=false` 表示没读到 key（走 mock/rule），不是服务挂了。
@@ -40,7 +40,7 @@ app/
   config.py     pydantic-settings 读 .env
   schemas.py    与后端 AiDtos 一一对应的报文模型
   corpus.py     规程 md -> List[Document]（按「第N条」切，metadata: id/doc/clause）
-  retriever.py  BM25 包成 langchain BaseRetriever（ClauseRetriever）
+  retriever.py  BM25 包成 langchain BaseRetriever（ClauseRetriever）；查询侧带口语→书面词的同义词扩展
   llm.py        ChatOpenAI 工厂，无 key 返回 None
   prompts.py    qa / rca 两套 ChatPromptTemplate
   chains.py     LCEL：qa_chain() / rca_chain()，外加引用校验
@@ -78,6 +78,8 @@ START -> select（规则打分：级别权重 + 0.5×链路度数 + 最早告警
 ## 已验证
 
 - `/qa`「光模块收光功率过低…」→ mode=llm，引用 [S1][S3]，sources 命中《光传输设备故障处理规程》第五条。
+- 换说法实测：`设备掉线了怎么办` → 命中《光传输设备故障处理规程》第四条 设备离线处置（同义词 掉线→离线）；
+  `端口环回导致广播风暴怎么处理` → 命中同规程第七条 环路风暴处置（环回→环路）；`今天天气怎么样` → rule / hit=false。
 - `/rca` 三条级联告警 → mode=llm，root=ALBURST0001，confidence 0.85，evidence 3 条。
 - 无 key 实例 → /qa mode=mock、/rca mode=rule，都不抛异常。
 - 把 AI_BASE_URL 指到不可达地址 → /qa mode=mock（带失败原因）、/rca mode=rule。
@@ -97,6 +99,6 @@ START -> select（规则打分：级别权重 + 0.5×链路度数 + 最早告警
 
 ## 已知限制
 
-- 检索是 BM25（ASCII 按词、中文按 bigram），没有向量召回；换说法提问可能召不回条款。
+- 检索是 BM25（ASCII 按词、中文按 bigram）+ **查询侧同义词扩展**（`retriever.py` 的 `SYNONYMS`：掉线/断线/失联→离线、断电/停电→失电、环回→环路、光衰→光功率 等，只扩查询不动索引），没有向量召回；规程里完全没写的主题仍会如实返回「资料里没有相关规定」。
 - 条款按「第N条」切分，规程文件如果不是这个格式会切不出内容。
 - 没有会话记忆：每次问答独立，追问需要把上下文写进 question。

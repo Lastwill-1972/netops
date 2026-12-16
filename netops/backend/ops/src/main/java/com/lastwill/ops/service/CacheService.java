@@ -51,6 +51,15 @@ public class CacheService {
         }
     }
 
+    /** 删除单个缓存键：字典这类按类型固定键的数据，写入后直接删该类型的键。 */
+    public void evict(String key) {
+        try {
+            redis.delete(key);
+        } catch (Exception e) {
+            log.debug("缓存删除失败 key={}", key, e);
+        }
+    }
+
     /** 版本号自增即失效：老 key 带旧版本号，TTL 到期自然消失，不用 SCAN 批量删。 */
     public void bump(String name) {
         try {

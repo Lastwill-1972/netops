@@ -14,6 +14,31 @@ STOPWORDS = {
     "the", "a", "an", "of", "to", "and", "or", "is", "are", "be",
 }
 
+# 现场口语 → 规程书面词。只做查询侧扩展：原文索引不动，问法换了个词也能召回同一条款。
+SYNONYMS = {
+    "掉线": ["离线"],
+    "断线": ["离线", "链路中断"],
+    "失联": ["离线", "设备离线"],
+    "掉网": ["离线", "设备离线"],
+    "退服": ["离线", "设备离线"],
+    "掉电": ["失电", "掉电"],
+    "断电": ["失电", "交流输入中断"],
+    "停电": ["失电", "交流输入中断"],
+    "市电": ["交流输入"],
+    "环回": ["环路"],
+    "自环": ["环路"],
+    "环路": ["环回"],
+    "光衰": ["光功率", "收光功率"],
+    "光弱": ["光功率", "收光功率"],
+    "坏了": ["故障"],
+    "损坏": ["故障"],
+    "烧了": ["故障"],
+    "多久": ["时限", "分钟", "小时"],
+    "多长时间": ["时限", "分钟", "小时"],
+    "重复报": ["重复告警", "重复上报"],
+    "去重": ["重复告警", "重复上报", "只保留首条"],
+}
+
 
 def tokenize(text: str) -> List[str]:
     """ASCII 按词、中文按 bigram：不引第三方分词器，也要能吃「光功率」「SDH」这类混排。"""
@@ -24,6 +49,16 @@ def tokenize(text: str) -> List[str]:
         else:
             words.extend(seg[i : i + 2] for i in range(len(seg) - 1))
     return [w for w in words if w not in STOPWORDS]
+
+
+def expand_query(query: str) -> List[str]:
+    """按 SYNONYMS 给查询补上书面词，返回额外 token（不参与文档索引）。"""
+    extra: List[str] = []
+    for spoken, written in SYNONYMS.items():
+        if spoken in query:
+            for term in written:
+                extra.extend(tokenize(term))
+    return extra
 
 
 class _Bm25:
@@ -49,7 +84,7 @@ class _Bm25:
     def search(self, query: str, k: int, min_score: float) -> List[tuple[int, float]]:
         if not self.n:
             return []
-        qset = set(tokenize(query))
+        qset = set(tokenize(query)) | set(expand_query(query))
         if not qset:
             return []
         scored: List[tuple[float, int]] = []

@@ -1,0 +1,157 @@
+# 交接文档 · netops（电力通信运维平台）
+
+> 写给下一位接手的人（Codex / Gemini / 任何人）。本文件只讲**怎么接手**，不讲功能细节；
+> 功能与运行说明在 `README.md`、设计取舍在根 `README.md` 的「几个设计上的选择」。
+> 初版生成于 2026-12-08，对应提交 `84074a5`（分支 `main`）；**2026-12-16 收尾更新**：原 §6 的 TODO 已全部处理，
+> 现状见 §1、§6。历史内容保留在原处，过时处已就地标注。
+
+---
+
+## 1. 一句话现状
+
+三层服务（Vue3 前端 / Spring Boot 后端 / LangChain 智能服务）**全部打通并联调通过**，一键脚本能冷启动。
+2026-12-16 收尾后：**系统管理（用户 / 班组 / 字典）已补齐、库里是逼真的模拟网管告警、联调探针账号已清空、换说法提问能召回规程**。
+功能侧没有已知阻塞项；仅剩两项可选增强（向量检索、论文材料接入流程，见 §6.3）。
+
+```
+仓库根  D:\Paper\            ← git 仓库，remote: https://github.com/Lastwill-1972/netops
+工程    D:\Paper\netops\
+  frontend\opsfrontend\     Vue3 + Vite，5173（八个页面）
+  backend\ops\             Spring Boot 4，8080（产物 target\ops-0.0.1-SNAPSHOT.jar）
+  opsllm\                  FastAPI + LangChain/LangGraph，8081
+  scripts\                 simulate-alarms.ps1 网管告警模拟器 + devices.json 设备清单
+  sql\schema.sql           建表 + 种子数据
+  start.ps1 / stop.ps1     一键启停
+```
+
+## 2. 接手第一件事（按顺序，别跳）
+
+1. 读根 `README.md`（架构图、八个页面功能表、五个账号、设计取舍、已知限制）。
+2. 读 `netops\README.md`（启动/停止、端口、模拟网管告警、常见故障）。
+3. 跑 `.\netops\start.ps1`，等它把 MySQL → Redis → 后端 8080 → opsllm 8081 → 前端 5173 全部拉起来。
+   健康检查：`GET /api/ping`、`GET :8081/health`（应含 `"llm":true`、`"cache":true`、`"clauses":19`）、打开 <http://localhost:5173>。
+4. 用 `admin / 123456` 登录（验证码是图片，必须人工看或读 Redis，见 §5）。
+
+## 3. 这台机器的坑（不知道会浪费半天）
+
+| 坑 | 表现 | 怎么办 |
+|---|---|---|
+| **Maven 不在 PATH**（2026-12-16 更新：本机其实装了 Maven，可离线打包） | 直接敲 `mvn` 不存在；`.\mvnw.cmd` 下载发行版被网络挡死 | 用 `D:\Maven\apache-maven-3.8.4\bin\mvn.cmd` 加 `-o -llr` 和项目内 `.m2repo` 离线打包，完整命令见 `netops\backend\ops\README-redis.md`「构建说明」；javac 打补丁仍作为兜底方案保留 |
+| npm 缓存目录在沙箱外 | `npm install` / `npm run build` 直接 EPERM | 先设 `$env:npm_config_cache='D:\Paper\.npmcache'`（或 `--cache D:\Paper\.npmcache --registry https://registry.npmmirror.com`） |
+| PowerShell 脚本编码 | 中文变乱码 + 一串 ParserError | `.ps1` 必须存成 **UTF-8 带 BOM**（`scripts\simulate-alarms.ps1` 已是 BOM） |
+| 端口查询 | `Get-NetTCPConnection` 报「拒绝访问」 | 用 `netstat -ano` 解析 LISTENING 行取第 5 列 PID |
+| vite 只监听 ::1 | 只测 `127.0.0.1` 会误判「没起来」并起第二个 dev server | 探活要同时试 `127.0.0.1` 和 `::1` |
+| 进程树被杀 | 沙箱里跑脚本，命令返回时子进程一起消失 | 是工具沙箱行为；用户自己的控制台不会这样 |
+| 后端 CORS | 换端口后浏览器 403 `Invalid CORS request` | 后端 `WebConfig.java` 只放行 `localhost:5173` / `127.0.0.1:5173`；`vite.config.js` 已 `strictPort:true` 并剔除 Origin 头，别改端口 |
+| 打包时 jar 被占用 | `mvn package` 覆盖 `target\ops-0.0.1-SNAPSHOT.jar` 失败 | 先停掉 8080 上的旧进程再 package，然后重启；`start.ps1` 发现端口已在监听会直接沿用旧进程，不会帮你换新 jar |
+
+## 4. 已经做完的（不用重做）
+
+- **前端八页**全部连通真实后端：登录 / 工作台 / 告警 / 工单 / 站点设备 / 统计报表 / 操作日志 / 系统管理（`/system`，仅 `user:manage` 可见）+ AI 抽屉与根因抽屉。
+  菜单按后端 `perms` 过滤，路由守卫先拦，`npm run build` 通过并按页拆包。
+- **后端 Redis**：验证码、告警去重、字典/站点/概览缓存（版本号失效）、登录失败限流（5 次锁 15 分钟，返回 429）。
+- **opsllm**：LangChain 原生结构 + LangGraph 三节点根因图 + Redis 结果缓存（只缓存 `mode=llm`）。
+  三条降级路径（无 key / 模型超时 / 检索不中）都实测过，**不会 500**，前端会显示 `degraded` 标签。
+- **一键启停**：`start.ps1` / `stop.ps1` / `start.cmd` / `stop.cmd`，带逐段健康检查。
+- **代码已推 GitHub**：`main` 分支（2026-12-16 收尾后的改动见 `git log`）。
+- **2026-12-16 补齐（原 §6 TODO）**：
+  - **系统管理**：后端 `UserController(/api/users)`、`TeamController(/api/teams)`、`DictController(/api/dicts)`、重写 `DictService`、新增 `UserService` / `TeamService` 及 DTO；前端 `SystemView.vue`（用户 / 班组 / 字典三个 tab）、`/api/users/options` + `/api/teams/options` 开放给有 `ticket:view` 的账号，派单弹窗改用真实班组与人员下拉。写操作都记操作日志（模块 user / team / dict）。
+  - **虚拟字典**：`GET /api/meta/dicts/{ALARM_STATUS|TICKET_STATUS|TEAM|...}` 对这三类不再返回空数组——前两类按状态枚举、`TEAM` 按 `sys_team` 当前行生成（`MetaController`）。
+  - **统计口径**：`/api/stats/overview` 已按 `days` 过滤；工作台统一看近 30 天（文案已同步），报表页可切 7 / 14 / 30 天并标注「近 N 天口径 · 告警 X 条」。
+  - **告警模拟器**：`netops\scripts\simulate-alarms.ps1`（`-Count` / `-IntervalMs` / `-DryRun` / `-Loop` / `-AlarmToken` / `-BaseUrl`）+ `devices.json`（6 台在运设备 + 各自可发生的告警类型与级别），按设备类型生成合理告警文案；已用它推送 14 条（6 条 CRITICAL 自动建单、0 失败、0 去重），并额外用一条验证了 10 分钟去重窗口会按重复拦下。
+  - **探针账号清理**：联调遗留的 12 个 DUTY 探针账号（`probe3317`、`probe883`、`cs641`、`vx43956`、`fx16715`、`lastwill01` 等）已逻辑删除；库里只剩 5 个演示账号（admin / duty / leader / engineer / manager）。当前数据量：告警 27、工单 14（待派单 12 / 处理中 1 / 已关闭 1）、站点 5、设备 7、班组 2 启用、字典 30、用户 5。
+  - **检索增强**：`opsllm/app/retriever.py` 增加查询侧同义词扩展 `SYNONYMS`（掉线/断线/失联/退服→离线、断电/停电/市电→失电/交流输入、环回/自环→环路、光衰→光功率、坏了/损坏→故障、多久→时限 等，只扩查询不动索引）；《光传输设备故障处理规程》补了「第七条 环路风暴处置」（条款 18→19）。实测 `/qa`「端口环回导致广播风暴怎么处理」→ 命中第七条，`mode=llm`；「设备掉线了怎么办」→ 命中第四条 设备离线处置；「今天天气怎么样」→ `rule` / `hit=false`。
+  - **前端卡片布局修复**：KPI 摘要改响应式网格（去掉横向滚动条）、统计卡横向轨道移出 `overflow:hidden` 裁切容器并留出阴影空间、取消密集卡片的悬浮位移大阴影、窄屏表格改为卡片内横向滚动（390px 无整页横向溢出）。
+  - **文档**：根 `README.md`、`netops/README.md`（新增「模拟网管告警」）、`backend/ops/README-redis.md`（离线 Maven 构建说明）、`opsllm/README.md`、`frontend/opsfrontend/README.md` 均已同步。
+
+## 5. 常用操作
+
+```powershell
+# 取 token（自动化调试用；验证码答案存在 Redis）
+$c=(Invoke-RestMethod http://127.0.0.1:8080/api/captcha).data
+$code=((& 'D:\redis\redis-cli.exe' GET ("netops:captcha:"+$c.captchaKey)) -join '').Trim()
+$b=@{username='admin';password='123456';captchaKey=$c.captchaKey;captchaCode=$code}|ConvertTo-Json -Compress
+$d=(Invoke-RestMethod http://127.0.0.1:8080/api/auth/login -Method Post -ContentType 'application/json' -Body $b).data
+$d.token
+
+# 前端调试绕过登录：浏览器里种 localStorage
+# localStorage['ops.token'] = <token>  ；localStorage['ops.user'] = /api/auth/me 的 data JSON（必须带 perms，否则菜单与接口按无权限处理）
+
+# 离线重新打包后端（在 D:\Paper\netops\backend\ops 下，先停 8080 旧进程）
+$env:JAVA_HOME='D:\TemurinJDK'
+& 'D:\Maven\apache-maven-3.8.4\bin\mvn.cmd' '-DskipTests' '-Dmaven.repo.local=D:\Paper\netops\backend\ops\.m2repo' '-o' '-llr' package
+
+# 构建前端
+Set-Location D:\Paper\netops\frontend\opsfrontend; $env:npm_config_cache='D:\Paper\.npmcache'; npm run build
+
+# 模拟网管推告警（更多参数见 netops\README.md）
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms.ps1
+```
+
+密码统一 `123456`：`admin` / `duty` / `leader` / `engineer` / `manager`（角色与可见菜单见根 README）。
+
+## 6. 原 TODO 的收尾状态（2026-12-16）
+
+### 6.1 高优先级 —— 已完成
+- ~~**接入真实告警数据**~~：已用 `netops\scripts\simulate-alarms.ps1` 按 6 台在运设备的真实台账推送 14 条贴近真实设备的告警（并验证去重窗口、自动建单、待处理确认），告警页/工作台/报表均显示正常。
+  接入口不变：`POST /api/alarms/ingest`，头 `X-Alarm-Token: netops-alarm-ingest-token-2026`，`alarm_level` 只认 `CRITICAL/MAJOR/MINOR/WARNING`，`alarm_type` 只认字典 6 个码，同设备同类型 10 分钟去重（Redis）。
+- ~~**班组成员目录接口**~~：已补 `GET /api/users/options?teamId=`、`GET /api/teams/options`（后端 `UserController` / `TeamController`，`ticket:view` 或 `user:manage` 可取），派单弹窗为「班组下拉 + 处理人下拉（按班组过滤启用账号）」。
+
+### 6.2 已知但没修的 —— 现状
+| 项 | 现状（2026-12-16） | 位置 |
+|---|---|---|
+| `/api/stats/overview` 忽略 `days` | **已修**：按 `days` 过滤，`days=1/7/30` 分别统计；工作台固定 30 天，报表页可切并标「近 N 天口径」 | 后端 `StatsService` |
+| `/api/stats/trend` 统计工单 | 保持设计：统计的是工单新建/闭环，前端卡名写「近 N 日趋势」 | 前端 `ReportsView.vue` |
+| `TicketDetail.actions` 字段是 `{code,name}` | 未改字段，与文档的 `actionCode/actionName` 不一致，前端已兼容两种 | 后端 `TicketDetail` |
+| 导出双文件名 | 未改，同时给 `filename` 和 `filename*`，前端优先解析 `filename*` | `src/api/http.js` |
+| `dicts/ALARM_STATUS`、`TICKET_STATUS`、`TEAM` 空数组 | **已修**：`MetaController` 按枚举 / 班组表虚拟返回同结构字典，不再是空数组 | 后端 `MetaController` |
+
+完整 10 条说明在 `netops\frontend\opsfrontend\README.md`「已知后端缺口」。
+
+### 6.3 低优先级
+- ~~BM25 换说法召不回~~：**已改善**——`opsllm/app/retriever.py` 加了查询侧同义词扩展 `SYNONYMS`，并补齐《光传输设备故障处理规程》第七条 环路风暴处置；实测「设备掉线了怎么办」「端口环回导致广播风暴怎么处理」都能命中正确条款。仍是关键词召回（中文 bigram），未引入向量嵌入；如果再遇到召不回的说法，往 `SYNONYMS` 加一条口语→书面词映射即可，想质变再换嵌入检索。
+- 论文材料目录 `论文需要的文件/` 只是随仓库提交，与运行无关，**仍未接入任何流程**（如需可另做一个资料索引/检索，不属于平台运行链路）。
+- ~~数据库里联调遗留的探针账号~~：**已清**（12 个，逻辑删除），现只剩 5 个演示账号。
+
+## 7. 不要做的事
+
+1. **不要裸跑 `mvn` / `.\mvnw.cmd`**（不在 PATH、wrapper 联网会被挡）；要打包后端用 §5 的离线 Maven 命令（`-Dmaven.repo.local=...` 必须整段加引号，`-o -llr` 不能省），并先停掉 8080 的旧进程。改完记得重启并验 `/api/ping`。
+2. **不要把 `.env` 提交**（`netops\opsllm\.env` 里有 DeepSeek key，已在 .gitignore 里）。
+3. **不要把 AI 的降级结果包装成结论**。降级时必须显示 `mode`/`degraded`，这是这个项目明确的取舍。
+4. **不要给指标编数字**。无权限或接口缺字段时，现在显示「—」或「无该指标」，保持这个做法。
+5. **不要改 vite 端口**（后端 CORS 白名单写死 5173），要改端口得同时改后端 `WebConfig.java` 并重新打包。
+6. **不要随手删 `sys_dict` / `sys_team` 的现有数据**：字典是业务页的中文标签来源，班组被工单引用后不可删。
+
+## 8. 文档地图
+
+| 文档 | 什么时候看 |
+|---|---|
+| `README.md`（仓库根） | 第一次接手：架构、功能、账号、设计取舍、已知限制 |
+| `netops\README.md` | 启动/停止、端口、演示账号、模拟网管告警、排错 |
+| `netops\backend\ops\README-redis.md` | 改后端 / 动 Redis / 离线 Maven 构建与补丁流程 |
+| `netops\opsllm\README.md` | 动检索、同义词表、根因图、降级逻辑 |
+| `netops\frontend\opsfrontend\README.md` | 动前端：路由表、权限矩阵、系统管理页、已知后端缺口 |
+| `netops\scripts\` | 告警模拟器与设备清单（换设备改 `devices.json`） |
+| `netops\frontend\design\` | 设计样张（legacy 探索稿 + newage 暗色玻璃原型），**不进主链路** |
+
+---
+
+交接一句话：**服务能跑、功能无缺口、数据已换成模拟网管的真实风格数据、打包/构建/模拟器命令都在 §5；先读根 README 再 `start.ps1`。**
+## 交接补充（2026-12-16）：前端卡片布局冲突
+
+> 状态：**已处理**。KPI 改响应式网格、统计卡横向轨道移出裁切容器并留出阴影空间、取消密集卡片悬浮位移与大阴影、主内容区单一纵向滚动、窄屏表格卡片内横向滚动；1440×900 与 390×844 视口实测无整页横向溢出。
+
+### 用户当时的反馈
+
+- 前端卡片之间仍然发生挤压、遮挡或视觉冲突，要求检查设计不足并提出解决方案。
+- 视觉约束：保留黑色背景、反光玻璃质感；此前要求统计图采用近 30 日趋势图风格，统计卡片放大并可滚动。
+- 用户此前还要求运维页面布局清晰、按钮排布合理、不同模块的卡片和图表风格统一。
+
+### 上轮代码审查得到的风险点（历史记录）
+
+- `.kpi-strip` 固定卡片宽度、横向溢出和滚动吸附，摘要指标会被隐藏。
+- `ExpandableStatsChart.vue` 统计卡片轨道嵌在 `.lg` 玻璃容器内且自身横向滚动。
+- `.lg` 使用 `overflow: hidden` 裁切内部内容，`.lg--float:hover` 抬升并加较大阴影，与内层滚动轨道叠加会裁掉阴影或视觉相撞。
+- 仪表盘与报表页同时堆叠 KPI、趋势图和数据面板，固定高度与多层滚动加重拥挤感。
+
+（以上问题已在 2026-12-16 的布局修复中处理，`ExpandableLineChart.vue` 已删除，由 `ExpandableStatsChart.vue` 承担统计卡轨道。）

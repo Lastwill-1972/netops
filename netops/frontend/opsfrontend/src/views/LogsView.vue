@@ -5,7 +5,7 @@ import PagerBar from '@/components/PagerBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
-import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+import ExpandableStatsChart from '@/components/ExpandableStatsChart.vue'
 import { usePager } from '@/composables/usePager'
 import { toast } from '@/composables/useToast'
 import { logApi, metaApi } from '@/api/endpoints'
@@ -20,12 +20,16 @@ const MODULES = [
   { code: 'site', label: '站点' },
   { code: 'device', label: '设备' },
   { code: 'auth', label: '认证' },
+  { code: 'user', label: '用户' },
+  { code: 'team', label: '班组' },
+  { code: 'dict', label: '字典' },
 ]
-const MODULE_LABEL = { alarm: '告警', ticket: '工单', site: '站点', device: '设备', auth: '认证', dict: '字典', user: '用户' }
+const MODULE_LABEL = { alarm: '告警', ticket: '工单', site: '站点', device: '设备', auth: '认证', dict: '字典', user: '用户', team: '班组' }
 const ACTION_LABEL = {
   dispatch: '派单', confirm: '人工确认', ingest: '接入', 'auto-ticket': '自动建单',
   submit: '提交', accept: '验收', reject: '驳回', create: '新建', update: '修改',
   delete: '删除', login: '登录', logout: '退出', export: '导出', import: '导入', ask: '问答',
+  reset: '重置密码',
 }
 
 const meta = ref(null)
@@ -94,7 +98,7 @@ onMounted(async () => {
     </template>
   </PageHead>
 
-  <section v-if="statChips.length" class="lg lg--thin" style="margin-bottom: 14px">
+  <section v-if="statChips.length" class="lg lg--thin">
     <div class="lg-in" style="padding: 12px 16px">
       <div class="row" style="gap: 18px; flex-wrap: wrap">
         <span class="ink3" style="font-size: 11.5px; letter-spacing: .08em">数据结构</span>
@@ -104,6 +108,8 @@ onMounted(async () => {
       </div>
     </div>
   </section>
+
+  <ExpandableStatsChart title="操作模块统计" :items="moduleChartItems" note="当前页日志 · 点击展开" />
 
   <section class="lg">
     <div class="lg-in">
@@ -124,8 +130,6 @@ onMounted(async () => {
           <span v-else>共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页</span>
         </div>
       </div>
-
-      <ExpandableLineChart title="操作模块统计" :items="moduleChartItems" note="当前页日志 · 点击展开" />
 
       <div class="panel-body" style="padding: 0">
         <table class="tbl">

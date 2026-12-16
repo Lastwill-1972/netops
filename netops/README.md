@@ -30,11 +30,29 @@ cd D:\Paper\netops\frontend\opsfrontend;  npm run dev
 
 | 账号 | 姓名 | 能看到的菜单 |
 |---|---|---|
-| admin | 系统管理员 | 全部（含统计报表、操作日志） |
+| admin | 系统管理员 | 全部（含系统管理、统计报表、操作日志） |
 | duty | 王值班 | 工作台 / 告警监控 / 工单管理 / 站点与设备 |
 | leader | 李班组 | 同上 + 可派单 |
 | engineer | 张检修 | 同上 + 可提交处理结果 |
 | manager | 赵部门 | 统计报表 + 验收 |
+
+## 模拟网管告警
+
+平台没有「手工补录告警」的界面，告警都走北向接入口 `POST /api/alarms/ingest`。`scripts\simulate-alarms.ps1` 模拟网管按真实设备往这个接口推送告警，设备清单在同目录 `devices.json`（设备编码、管理 IP、可发生的告警类型与级别），换设备时改这份文件即可。
+
+```powershell
+# 推送一批（默认 14 条，优先让「设备 + 告警类型」不重复；约三成是紧急告警，会自动建单）
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms.ps1
+
+.\scripts\simulate-alarms.ps1 -Count 25 -IntervalMs 200   # 指定条数与间隔（毫秒）
+.\scripts\simulate-alarms.ps1 -DryRun                    # 只打印报文不发请求
+.\scripts\simulate-alarms.ps1 -Loop -IntervalMs 15000    # 常驻演示：每 15 秒推一条，Ctrl+C 停止
+```
+
+- 口令默认用开发值 `netops-alarm-ingest-token-2026`，也可用 `-AlarmToken` 或环境变量 `NETOPS_ALARM_TOKEN` 覆盖；
+- 告警级别只认 `CRITICAL / MAJOR / MINOR / WARNING`，类型只认 `LINK_DOWN / DEVICE_OFFLINE / POWER_FAULT / LOS / HIGH_TEMP / LOOP`；
+- 同一设备同一类型 10 分钟内只收第一条（去重窗口），重复的会在输出里标成「去重」；`CRITICAL` 会自动建一张待派单工单，其余级别进入「待处理」等值班员点「建单」；
+- 单次推送结束后会打印「新接入 / 其中自动建单 / 去重 / 失败」汇总。
 
 ## 排错
 

@@ -9,19 +9,22 @@ defineProps({
 </script>
 
 <template>
-  <div class="lg lg--float kpi">
-    <div class="lg-in kpi">
-      <div class="k">
+  <div class="lg kpi-card">
+    <div class="lg-in kpi-content">
+      <div class="kpi-label">
         {{ label }}
-        <i v-if="dot" class="dot" :style="{ background: dot }" />
+        <i v-if="dot" class="kpi-dot" :style="{ background: dot }" />
       </div>
-      <div class="v">{{ value }}<span v-if="unit" class="unit">{{ unit }}</span></div>
-      <div class="d">{{ desc }}</div>
+      <div class="kpi-value">{{ value }}<span v-if="unit" class="unit">{{ unit }}</span></div>
+      <div class="kpi-desc">{{ desc }}</div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.kpi .lg-in { gap: 6px; display: flex; flex-direction: column; }
+.kpi-content { display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: space-between; gap: 12px; padding: 22px 24px; }
 .unit { font-size: 13px; font-weight: 500; color: var(--ink2); margin-left: 4px; }
+@media (max-width: 600px) {
+  .kpi-content { padding: 16px 15px; gap: 9px; }
+}
 </style>

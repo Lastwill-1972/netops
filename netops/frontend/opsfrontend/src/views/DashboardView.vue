@@ -13,7 +13,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import LevelTag from '@/components/LevelTag.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+import ExpandableStatsChart from '@/components/ExpandableStatsChart.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -94,7 +94,7 @@ const kpiCards = computed(() => [
   {
     label: live.value ? '待处理告警' : '告警总量',
     value: kpi.value.alarmTotal,
-    desc: live.value ? LIVE_NOTE : '后端按全量统计，不随天数过滤',
+    desc: live.value ? LIVE_NOTE : '近 30 天接入的全部告警',
   },
   {
     label: '未闭环工单',
@@ -140,7 +140,7 @@ async function loadKpi() {
     const newAlarm = await alarmApi.page({ page: 1, size: 1, status: 'NEW' })
     pendingAlarm.value = newAlarm?.total || 0
     if (mode.value === 'stat') {
-      const o = await statsApi.overview(30) // 后端 overview 不按 days 过滤，取 30 只是拿全量
+      const o = await statsApi.overview(30) // 后端按 days 过滤：工作台统一看近 30 天
       kpi.value = {
         alarmTotal: o?.alarmTotal ?? 0,
         ticketOpen: o?.ticketOpen ?? 0,
@@ -228,7 +228,7 @@ onMounted(() => {
       </template>
     </PageHead>
 
-    <div class="g5">
+    <div class="kpi-grid">
       <KpiCard
         v-for="c in kpiCards"
         :key="c.label"
@@ -240,7 +240,7 @@ onMounted(() => {
       />
     </div>
 
-    <ExpandableLineChart title="工单状态统计" :items="queueStats" note="全量工单 · 点击展开" />
+    <ExpandableStatsChart title="工单状态统计" :items="queueStats" note="全量工单 · 点击展开" />
 
     <div class="q-grid">
       <button v-for="q in quickList" :key="q.label" class="lg lg--float q" type="button" @click="runQuick(q)">
@@ -353,7 +353,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.dash { display: flex; flex-direction: column; gap: 11px; min-width: 0 }
+.dash { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 auto }
 
 .q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px }
 .q { padding: 12px 14px; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; display: block }
@@ -362,9 +362,6 @@ onMounted(() => {
 .q-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
 .q-label { font-size: 13.5px; font-weight: 600; white-space: nowrap }
 .q-desc { font-size: 11.5px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.q:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(10,132,255,.55) }
-
-.g5 :deep(.lg-in) { padding: 16px 0 }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: stretch; min-width: 0 }
 .panel { min-width: 0 }

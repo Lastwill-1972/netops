@@ -12,7 +12,7 @@ const DAYS = [7, 14, 30]
 const days = ref(30)
 const loading = ref(true)
 const exporting = ref(false)
-const trendExpanded = ref(false)
+const trendExpanded = ref(true)
 const overview = ref(null)
 const causes = ref([])
 const teams = ref([])
@@ -71,7 +71,7 @@ const kpis = computed(() => {
   const rate = o && o.ticketTotal ? Math.round((o.ticketClosed / o.ticketTotal) * 100) : 0
   const overdue = o ? Number(o.overdueOpen || 0) + Number(o.overdueClosed || 0) : 0
   return [
-    { label: '工单总量', value: n(o?.ticketTotal), desc: o ? `全量口径 · 告警 ${o.alarmTotal || 0} 条` : '统计接口未返回', dot: 'var(--blue)' },
+    { label: '工单总量', value: n(o?.ticketTotal), desc: o ? `近 ${days.value} 天口径 · 告警 ${o.alarmTotal || 0} 条` : '统计接口未返回', dot: 'var(--blue)' },
     { label: '已闭环', value: n(o?.ticketClosed), desc: o ? `闭环率 ${rate}%` : '统计接口未返回', dot: 'var(--ok)' },
     { label: '未闭环（含超时）', value: n(o?.ticketOpen), desc: o ? `其中超时 ${overdue} 单` : '统计接口未返回', dot: 'var(--warn)' },
     { label: '平均处理时长', value: o ? Number(o.avgHandleHours || 0).toFixed(1) : '—', unit: ' 小时', desc: '已闭环工单的平均值', dot: '' },
@@ -113,7 +113,7 @@ const hours = (v) => Number(v || 0).toFixed(1)
       </template>
     </PageHead>
 
-    <div v-if="loading" class="g4">
+    <div v-if="loading" class="kpi-grid">
       <div v-for="i in 4" :key="'sk' + i" class="lg sk-kpi">
         <div class="lg-in col" style="gap: 10px">
           <span class="skeleton" style="width: 58px" />
@@ -122,7 +122,7 @@ const hours = (v) => Number(v || 0).toFixed(1)
         </div>
       </div>
     </div>
-    <div v-else class="g4">
+    <div v-else class="kpi-grid">
       <KpiCard v-for="k in kpis" :key="k.label" v-bind="k" />
     </div>
 
@@ -231,13 +231,13 @@ const hours = (v) => Number(v || 0).toFixed(1)
 </template>
 
 <style scoped>
-.rpt { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0 }
+.rpt { display: flex; flex-direction: column; gap: 14px; flex: 0 0 auto; min-width: 0 }
 .rpt-mid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; flex: 0 0 auto; min-height: 0; align-items:start }
 .rpt-card { display: flex; flex-direction: column; min-height: 0; min-width: 0 }
 .rpt-in { display: flex; flex-direction: column; height: 100%; min-height: 0 }
-.rpt-body { height:240px; min-height:240px; flex:0 0 auto; padding: 2px 10px 8px; display: flex }
+.rpt-body { height:300px; min-height:300px; flex:0 0 auto; padding: 2px 10px 8px; display: flex }
 .rpt-body--cau { padding: 4px 16px 10px; flex-direction: column }
-.sk-kpi { padding: 16px 18px }
+.sk-kpi { min-height:176px; padding: 22px 24px }
 .sk-chart { flex: 1; display: flex; padding: 4px 0 6px }
 .sk-chart .skeleton { border-radius: 10px; height: auto }
 
@@ -256,7 +256,7 @@ const hours = (v) => Number(v || 0).toFixed(1)
 
 .rpt-teams { flex: 0 0 auto; min-width: 0 }
 .rpt-teams .panel-head { padding-bottom: 4px }
-.rpt-tblwrap { max-height: 268px; overflow: auto }
+.rpt-tblwrap { overflow-x: auto }
 .rpt-tblwrap .empty { padding: 34px 20px }
 .over { color: #ff9d95 }
 

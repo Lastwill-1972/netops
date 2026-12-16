@@ -4,6 +4,11 @@ import { metaApi } from '@/api/endpoints'
 
 const cache = new Map()
 
+/** 后台改了字典后调用：清空内存缓存，各页面下次读字典会重新请求 /api/meta/dicts */
+export function clearDictCache() {
+  cache.clear()
+}
+
 export function useDict(type) {
   const list = ref(cache.get(type) || [])
   const loading = ref(false)

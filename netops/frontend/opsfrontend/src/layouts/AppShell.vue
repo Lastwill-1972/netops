@@ -31,6 +31,7 @@ const NAV = [
   { name: 'assets', label: '站点与设备', icon: 'site', perm: 'site:view' },
   { name: 'reports', label: '统计报表', icon: 'chart', perm: 'stat:view' },
   { name: 'logs', label: '操作日志', icon: 'log', perm: 'user:manage' },
+  { name: 'system', label: '系统管理', icon: 'settings', perm: 'user:manage' },
 ]
 const navItems = computed(() => NAV.filter((n) => auth.hasPerm(n.perm)))
 

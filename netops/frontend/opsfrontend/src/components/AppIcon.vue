@@ -23,6 +23,7 @@ const paths = {
   warning: 'M12 4 21 19H3zM12 10v3.4M12 16.4v.2',
   logout: 'M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9',
   filter: 'M4 6h16M7 12h10M10 18h4',
+  settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',
 }
 </script>
 

@@ -11,7 +11,7 @@ import { usePager } from '@/composables/usePager'
 import { useDict } from '@/composables/useDict'
 import { toast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+import ExpandableStatsChart from '@/components/ExpandableStatsChart.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -282,11 +282,17 @@ watch(() => [route.query.tab, route.query.kw], ([nextTab, nextKw]) => {
       </template>
     </PageHead>
 
-    <ExpandableLineChart
+    <ExpandableStatsChart
       v-if="tab === 'site'"
       title="站点类型统计"
       :items="chartItems"
       note="当前页站点 · 点击展开"
+    />
+    <ExpandableStatsChart
+      v-else
+      title="设备类型统计"
+      :items="chartItems"
+      note="当前页设备 · 点击展开"
     />
 
     <div class="lg">
@@ -403,8 +409,6 @@ watch(() => [route.query.tab, route.query.kw], ([nextTab, nextKw]) => {
             <button class="btn btn--sm" type="button" @click="searchDevices">查询</button>
             <button class="btn btn--sm btn--ghost" type="button" @click="resetFilters">重置</button>
           </div>
-
-          <ExpandableLineChart class="asset-chart" title="设备类型统计" :items="chartItems" note="当前页设备 · 点击展开" />
 
           <div class="tblwrap" :class="{ busy: deviceLoading }" :aria-busy="deviceLoading">
             <table class="tbl tbl--dev">

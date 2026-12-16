@@ -1,0 +1,79 @@
+[
+  {
+    "deviceCode": "SDH-001",
+    "deviceName": "龙泉传输设备",
+    "deviceType": "SDH",
+    "ip": "10.1.1.11",
+    "siteName": "龙泉变电站",
+    "alarms": [
+      { "type": "LOS", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "LINK_DOWN", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] },
+      { "type": "HIGH_TEMP", "levels": ["MINOR", "WARNING"] }
+    ]
+  },
+  {
+    "deviceCode": "SW-001",
+    "deviceName": "龙泉交换机",
+    "deviceType": "SWITCH",
+    "ip": "10.1.1.12",
+    "siteName": "龙泉变电站",
+    "alarms": [
+      { "type": "LOOP", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "LINK_DOWN", "levels": ["MAJOR", "CRITICAL"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] },
+      { "type": "HIGH_TEMP", "levels": ["MINOR", "WARNING"] }
+    ]
+  },
+  {
+    "deviceCode": "SDH-002",
+    "deviceName": "双流传输设备",
+    "deviceType": "SDH",
+    "ip": "10.2.1.11",
+    "siteName": "双流变电站",
+    "alarms": [
+      { "type": "LOS", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "LINK_DOWN", "levels": ["MAJOR", "CRITICAL"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] },
+      { "type": "HIGH_TEMP", "levels": ["WARNING", "MINOR"] }
+    ]
+  },
+  {
+    "deviceCode": "RT-001",
+    "deviceName": "双流路由器",
+    "deviceType": "ROUTER",
+    "ip": "10.2.1.12",
+    "siteName": "双流变电站",
+    "alarms": [
+      { "type": "LINK_DOWN", "levels": ["MAJOR", "CRITICAL"] },
+      { "type": "LOOP", "levels": ["MAJOR", "MINOR"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] },
+      { "type": "HIGH_TEMP", "levels": ["WARNING", "MINOR"] }
+    ]
+  },
+  {
+    "deviceCode": "PWR-001",
+    "deviceName": "机房通信电源",
+    "deviceType": "POWER",
+    "ip": "10.3.1.13",
+    "siteName": "中心通信机房",
+    "alarms": [
+      { "type": "POWER_FAULT", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "HIGH_TEMP", "levels": ["MINOR", "WARNING"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] }
+    ]
+  },
+  {
+    "deviceCode": "OLT-001",
+    "deviceName": "机房光线路终端",
+    "deviceType": "OLT",
+    "ip": "10.3.1.14",
+    "siteName": "中心通信机房",
+    "alarms": [
+      { "type": "LOS", "levels": ["CRITICAL", "MAJOR"] },
+      { "type": "LINK_DOWN", "levels": ["MAJOR", "CRITICAL"] },
+      { "type": "DEVICE_OFFLINE", "levels": ["CRITICAL"] },
+      { "type": "HIGH_TEMP", "levels": ["MINOR", "WARNING"] }
+    ]
+  }
+]

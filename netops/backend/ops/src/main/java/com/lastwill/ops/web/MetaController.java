@@ -2,6 +2,7 @@ package com.lastwill.ops.web;
 
 import com.lastwill.ops.common.Result;
 import com.lastwill.ops.entity.SysDict;
+import com.lastwill.ops.entity.SysTeam;
 import com.lastwill.ops.entity.WoTicketTransition;
 import com.lastwill.ops.repository.AlAlarmRepository;
 import com.lastwill.ops.repository.CmDeviceRepository;
@@ -61,11 +62,55 @@ public class MetaController {
         this.dictService = dictService;
     }
 
-    /** 某类字典，按 sort_no 排序；例：/api/meta/dicts/alarm_level */
+    /**
+     * 某类字典，按 sort_no 排序；例：/api/meta/dicts/alarm_level。
+     * 状态与班组不是 sys_dict 里的行，而是枚举/班组表：这里按同一结构返回，避免调用方拿到空数组。
+     */
     @GetMapping("/dicts/{dictType}")
     @RequirePerm(Perms.DICT_VIEW)
     public Result<List<SysDict>> dicts(@PathVariable String dictType) {
+        if ("ALARM_STATUS".equals(dictType)) {
+            return Result.ok(virtual("ALARM_STATUS", List.of(
+                    new String[]{"NEW", "待处理"},
+                    new String[]{"TICKETED", "已建单"},
+                    new String[]{"IGNORED", "已忽略"})));
+        }
+        if ("TICKET_STATUS".equals(dictType)) {
+            return Result.ok(virtual("TICKET_STATUS", List.of(
+                    new String[]{"PENDING_DISPATCH", "待派单"},
+                    new String[]{"PROCESSING", "处理中"},
+                    new String[]{"PENDING_ACCEPT", "待验收"},
+                    new String[]{"CLOSED", "已关闭"})));
+        }
+        if ("TEAM".equals(dictType)) {
+            List<SysDict> rows = new java.util.ArrayList<>();
+            int sort = 1;
+            for (SysTeam team : teamRepository.findByDeletedOrderByIdAsc(0)) {
+                SysDict d = new SysDict();
+                d.setDictType("TEAM");
+                d.setDictCode(team.getTeamCode());
+                d.setDictName(team.getTeamName());
+                d.setSortNo(sort++);
+                d.setRemark(team.getRemark());
+                rows.add(d);
+            }
+            return Result.ok(rows);
+        }
         return Result.ok(dictService.list(dictType));
+    }
+
+    private List<SysDict> virtual(String type, List<String[]> pairs) {
+        List<SysDict> rows = new java.util.ArrayList<>();
+        int sort = 1;
+        for (String[] pair : pairs) {
+            SysDict d = new SysDict();
+            d.setDictType(type);
+            d.setDictCode(pair[0]);
+            d.setDictName(pair[1]);
+            d.setSortNo(sort++);
+            rows.add(d);
+        }
+        return rows;
     }
 
     /** 从某状态出发允许的迁移；例：/api/meta/ticket-transitions/PENDING_DISPATCH */

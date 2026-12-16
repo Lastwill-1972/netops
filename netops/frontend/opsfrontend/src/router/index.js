@@ -15,6 +15,7 @@ const routes = [
       { path: 'assets', name: 'assets', component: () => import('@/views/AssetsView.vue'), meta: { title: '站点与设备', perm: 'site:view' } },
       { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { title: '统计报表', perm: 'stat:view' } },
       { path: 'logs', name: 'logs', component: () => import('@/views/LogsView.vue'), meta: { title: '操作日志', perm: 'user:manage' } },
+      { path: 'system', name: 'system', component: () => import('@/views/SystemView.vue'), meta: { title: '系统管理', perm: 'user:manage' } },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' },

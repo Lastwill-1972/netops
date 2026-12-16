@@ -15,7 +15,7 @@ import { useDict } from '@/composables/useDict'
 import { useDirectory } from '@/composables/useDirectory'
 import { toast } from '@/composables/useToast'
 import { deadlineText, fmtTime, isOverdue } from '@/utils/format'
-import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+import ExpandableStatsChart from '@/components/ExpandableStatsChart.vue'
 
 const route = useRoute()
 
@@ -35,13 +35,12 @@ const ACTION_OK = {
   accept: '验收通过，工单已关闭',
   reject: '已退回处理人',
 }
-const SEED_TEAM = { 1: 1, 2: 1, 3: 1 }
-
 const status = ref('')
+
 const kwInput = ref(typeof route.query.kw === 'string' ? route.query.kw : '')
 const kw = ref(typeof route.query.kw === 'string' ? route.query.kw : '')
 
-const { teams, users, loadTeams, loadUsers } = useDirectory()
+const { teams, users, loadingUsers, loadTeams, loadUsers } = useDirectory()
 const { list: faultCauses, labelOf: faultLabel, load: loadFaultDict } = useDict('fault_cause')
 const statusStats = ref([])
 
@@ -53,12 +52,20 @@ const { rows, total, page, size, pages, loading, load, go, reset } = usePager(
 const teamOptions = computed(() => (teams.value || []).filter((t) => t.id != null))
 const teamLabel = (id) => {
   const t = (teams.value || []).find((x) => x.id === id)
-  return t ? t.name + '（#' + id + '）' : '班组 #' + id
+  return t ? t.name : '班组 #' + id
 }
 const userLabel = (id) => {
   const u = (users.value || []).find((x) => x.id === id)
-  return u ? '用户 #' + id + ' · ' + u.name : '用户 #' + id
+  return u ? u.name : '用户 #' + id
 }
+// 派单时先选班组，处理人只能从该班组的启用成员里挑
+const teamMembers = computed(() =>
+  (users.value || []).filter((u) => u.teamId != null && String(u.teamId) === String(form.teamId)),
+)
+const selectedTeamName = computed(() => {
+  const t = teamOptions.value.find((x) => String(x.id) === String(form.teamId))
+  return t ? t.name : ''
+})
 
 async function refreshList() {
   try {
@@ -191,6 +198,7 @@ function openAction(code) {
     form.teamId = t.teamId != null ? String(t.teamId) : teamOptions.value[0] ? String(teamOptions.value[0].id) : ''
     form.assigneeId = t.assigneeId != null ? String(t.assigneeId) : ''
     if (!teams.value.length) loadTeams()
+    if (!users.value.length) loadUsers()
   } else if (code === 'submit') {
     form.handleDesc = ''
   } else if (code === 'accept') {
@@ -204,10 +212,12 @@ function openAction(code) {
   modalOpen.value = true
 }
 
-function pickSeed(u) {
-  form.assigneeId = String(u.id)
-  if (SEED_TEAM[u.id] != null) form.teamId = String(SEED_TEAM[u.id])
-}
+// 切换班组（或人员目录刷新）后，原来选的处理人不在新班组里就清空，避免提交到错误的人
+watch(teamMembers, (members) => {
+  if (form.assigneeId && !members.some((u) => String(u.id) === String(form.assigneeId))) {
+    form.assigneeId = ''
+  }
+})
 
 function cancelModal() {
   modalOpen.value = false
@@ -231,8 +241,12 @@ async function submitAction() {
       formErr.value = '请选择班组'
       return
     }
-    if (!Number.isInteger(assignee) || assignee < 1) {
-      formErr.value = '处理人必须填数字用户 ID'
+    if (!teamMembers.value.length) {
+      formErr.value = '所选班组暂无可用成员，请先在系统管理里为该班组分配人员'
+      return
+    }
+    if (!Number.isInteger(assignee) || assignee < 1 || !teamMembers.value.some((u) => u.id === assignee)) {
+      formErr.value = '请选择该班组下的处理人'
       return
     }
     payload = { teamId: Number(form.teamId), assigneeId: assignee }
@@ -339,7 +353,7 @@ watch(() => route.query.kw, (value) => {
       </div>
     </div>
 
-    <ExpandableLineChart title="工单状态统计" :items="statusStats" note="按关键词筛选 · 点击展开" />
+    <ExpandableStatsChart title="工单状态统计" :items="statusStats" note="按关键词筛选 · 点击展开" />
 
     <div class="lg panel">
       <div class="lg-in">
@@ -393,7 +407,7 @@ watch(() => route.query.kw, (value) => {
                   <td><span class="ttl" :title="t.title">{{ t.title }}</span></td>
                   <td><LevelTag :level="t.level" /></td>
                   <td><StatusTag :status="t.status" /></td>
-                  <td>{{ t.assigneeId ? '用户 #' + t.assigneeId : '—' }}</td>
+                  <td>{{ t.assigneeId ? userLabel(t.assigneeId) : '—' }}</td>
                   <td><span class="tm" :class="{ over: isOverdue(t.deadlineTime) }">{{ deadlineText(t.deadlineTime) }}</span></td>
                   <td><span class="tm">{{ fmtTime(t.createTime) }}</span></td>
                   <td>
@@ -516,28 +530,25 @@ watch(() => route.query.kw, (value) => {
 
         <template v-if="actionCode === 'dispatch'">
           <div class="form-item">
-            <label>班组</label>
-            <select v-model="form.teamId" class="field">
+            <label for="dispatch-team">班组</label>
+            <select id="dispatch-team" v-model="form.teamId" class="field">
               <option value="">请选择班组</option>
-              <option v-for="t in teamOptions" :key="t.id" :value="String(t.id)">{{ t.name }}（#{{ t.id }}）</option>
+              <option v-for="t in teamOptions" :key="t.id" :value="String(t.id)">{{ t.name }}</option>
             </select>
           </div>
           <div class="form-item">
-            <label>处理人</label>
-            <input v-model="form.assigneeId" class="field" type="number" min="1" step="1" placeholder="填数字用户 ID，例如 3" />
-            <div class="hint">后端暂无成员目录接口，处理人只能填数字用户 ID；下面的种子账号只是提示，点一下会连班组一起选好。</div>
+            <label for="dispatch-assignee">处理人</label>
+            <select id="dispatch-assignee" v-model="form.assigneeId" class="field" :disabled="!form.teamId || loadingUsers">
+              <option value="">
+                {{ loadingUsers ? '正在加载人员…' : !form.teamId ? '请先选择班组' : teamMembers.length ? '请选择处理人' : '该班组暂无可用成员' }}
+              </option>
+              <option v-for="u in teamMembers" :key="u.id" :value="String(u.id)">{{ u.name }}（{{ u.role }} · {{ u.username }}）</option>
+            </select>
+            <div v-if="form.teamId && !loadingUsers && !teamMembers.length" class="hint">
+              「{{ selectedTeamName }}」下还没有启用状态的账号，请先在「系统管理 → 用户管理」里调整人员归属。
+            </div>
+            <div v-else class="hint">只列出所选班组的启用成员，人员与班组在「系统管理」里维护。</div>
           </div>
-          <div class="seeds">
-            <button
-              v-for="u in users"
-              :key="u.id"
-              class="chip seed-chip"
-              :class="{ on: String(form.assigneeId) === String(u.id) }"
-              type="button"
-              @click="pickSeed(u)"
-            >{{ u.id }} {{ u.name }}</button>
-          </div>
-          <div class="hint">1 王值班 / 2 李班组 / 3 张检修 属于传输班（#1）；4 系统管理员、5 赵部门没有班组，派给他们会被告知处理人不属于该班组。</div>
         </template>
 
         <template v-else-if="actionCode === 'submit'">
@@ -588,7 +599,7 @@ watch(() => route.query.kw, (value) => {
 </template>
 
 <style scoped>
-.page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.page { flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 
 .filters { flex: 0 0 auto; }
 .filters-in { display: flex; flex-direction: column; gap: 10px; padding: 11px 14px; }
@@ -603,7 +614,7 @@ watch(() => route.query.kw, (value) => {
 .kw-clear { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; display: grid; place-items: center; border: 0; background: rgba(255, 255, 255, .08); color: var(--ink3); cursor: pointer; }
 .kw-clear:hover { background: rgba(255, 255, 255, .15); color: var(--ink); }
 
-.panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.panel { flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; }
 .panel > .lg-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tbl-wrap { flex: 1; min-height: 0; overflow: auto; }
 .tbl tbody tr.on td { background: rgba(10, 132, 255, .1); }
@@ -639,6 +650,4 @@ watch(() => route.query.kw, (value) => {
 .err-banner svg { flex: 0 0 auto; margin-top: 1px; }
 .hint { font-size: 11.5px; color: var(--ink3); line-height: 1.65; }
 .count { text-align: right; font-variant-numeric: tabular-nums; }
-.seeds { display: flex; flex-wrap: wrap; gap: 6px; }
-.seed-chip { height: 28px; padding: 0 10px; font-size: 12px; }
 </style>

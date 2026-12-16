@@ -1,48 +1,52 @@
 // composables/useDirectory.js — 班组/人员目录
-// 后端目前没有「班组列表」「成员列表」接口（MetaController 只有 dicts / ticket-transitions / stats）。
-// 班组：先用 /api/stats/teams（需要 stat:view，班组长/主管/管理员都有），取不到回落到种子班组。
-// 人员：只能给种子账号映射，界面明确提示「手填用户ID」，后端补 /api/users 之后替换 loadUsers。
+// 班组：/api/teams/options（最小字段，能看工单的账号都可取）。
+// 人员：/api/users/options（启用且未删除的账号，可按 teamId 过滤，含岗位与所属班组）。
 import { ref } from 'vue'
-import { statsApi } from '@/api/endpoints'
-
-export const SEED_TEAMS = [
-  { id: 1, name: '传输班' },
-  { id: 2, name: '电源班' },
-]
-
-export const SEED_USERS = [
-  { id: 1, name: '王值班', role: '值班员' },
-  { id: 2, name: '李班组', role: '班组长' },
-  { id: 3, name: '张检修', role: '检修员' },
-  { id: 4, name: '系统管理员', role: '管理员' },
-  { id: 5, name: '赵部门', role: '部门主管' },
-]
+import { teamApi, userApi } from '@/api/endpoints'
 
 export function useDirectory() {
   const teams = ref([])
   const users = ref([])
-  const teamsFromApi = ref(false)
+  const loadingTeams = ref(false)
+  const loadingUsers = ref(false)
 
   async function loadTeams() {
+    loadingTeams.value = true
     try {
-      const list = await statsApi.teams()
-      if (Array.isArray(list) && list.length) {
-        teams.value = list.map((t) => ({ id: t.teamId, name: t.teamName }))
-        teamsFromApi.value = true
-        return teams.value
-      }
+      const list = await teamApi.options()
+      teams.value = (list || []).map((t) => ({
+        id: t.id,
+        name: t.name,
+        code: t.code,
+        leaderUserId: t.leaderUserId ?? null,
+      }))
     } catch {
-      /* 403 或后端不可用：回落到种子班组 */
+      teams.value = []
+    } finally {
+      loadingTeams.value = false
     }
-    teams.value = SEED_TEAMS
-    teamsFromApi.value = false
     return teams.value
   }
 
-  async function loadUsers() {
-    users.value = SEED_USERS
+  async function loadUsers(teamId) {
+    loadingUsers.value = true
+    try {
+      const list = await userApi.options(teamId != null && teamId !== '' ? { teamId } : undefined)
+      users.value = (list || []).map((u) => ({
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        role: u.roleName,
+        roleCode: u.roleCode,
+        teamId: u.teamId ?? null,
+      }))
+    } catch {
+      users.value = []
+    } finally {
+      loadingUsers.value = false
+    }
     return users.value
   }
 
-  return { teams, users, teamsFromApi, loadTeams, loadUsers }
+  return { teams, users, loadingTeams, loadingUsers, loadTeams, loadUsers }
 }

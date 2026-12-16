@@ -71,6 +71,34 @@ export const logApi = {
   page: (q) => get('/api/op-logs', q),
 }
 
+// 账号维护（需 user:manage）；options 是人员目录，凡能看工单的账号都可取
+export const userApi = {
+  page: (q) => get('/api/users', q),
+  options: (q) => get('/api/users/options', q),
+  create: (body) => post('/api/users', body),
+  update: (id, body) => put('/api/users/' + id, body),
+  resetPassword: (id, body) => post('/api/users/' + id + '/password', body),
+  remove: (id) => del('/api/users/' + id),
+}
+
+// 班组维护（需 user:manage）；options 是班组下拉目录
+export const teamApi = {
+  list: () => get('/api/teams'),
+  options: () => get('/api/teams/options'),
+  create: (body) => post('/api/teams', body),
+  update: (id, body) => put('/api/teams/' + id, body),
+  remove: (id) => del('/api/teams/' + id),
+}
+
+// 字典后台维护（读写 /api/dicts 需 dict:manage；业务读字典仍走 metaApi.dicts）
+export const dictApi = {
+  list: (q) => get('/api/dicts', q),
+  types: () => get('/api/dicts/types'),
+  create: (body) => post('/api/dicts', body),
+  update: (id, body) => put('/api/dicts/' + id, body),
+  remove: (id) => del('/api/dicts/' + id),
+}
+
 export const aiApi = {
   ask: (question) => post('/api/ai/ask', { question }),
 }

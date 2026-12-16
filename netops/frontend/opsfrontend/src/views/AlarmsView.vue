@@ -15,7 +15,7 @@ import StatusTag from '@/components/StatusTag.vue'
 import PagerBar from '@/components/PagerBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import RcaDrawer from './alarms/RcaDrawer.vue'
-import ExpandableLineChart from '@/components/ExpandableLineChart.vue'
+import ExpandableStatsChart from '@/components/ExpandableStatsChart.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -254,7 +254,7 @@ watch(() => route.query.alarmNo, (value) => {
     </div>
   </section>
 
-  <ExpandableLineChart title="告警级别统计" :items="severityStats" note="按状态、设备和编号筛选 · 点击展开" />
+  <ExpandableStatsChart title="告警级别统计" :items="severityStats" note="按状态、设备和编号筛选 · 点击展开" />
 
   <section class="lg table-card">
     <div class="lg-in">

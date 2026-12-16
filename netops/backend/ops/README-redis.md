@@ -34,9 +34,27 @@ opsllm 侧的检索/根因结果缓存另有一套键（netops:llm:*），见 op
 - AlarmService：ingest（新告警）、confirm（建单）
 - SiteService：create / update / delete
 
-## 构建说明（本机没有 mvn）
+## 构建说明
 
-改完后端只能打补丁：源码在 src/main/java，编译用 D:\\TemurinJDK\\bin：
+### 常规方式：离线 Maven（已验证）
+
+本机 Maven 在 `D:\Maven\apache-maven-3.8.4`，依赖已缓存到项目内 `.m2repo`，可离线完整打包：
+
+```powershell
+# 先停掉占用 8080 的后端进程，否则 target 下的 jar 被锁住无法覆盖
+cd D:\Paper\netops\backend\ops
+$env:JAVA_HOME = 'D:\TemurinJDK'
+& 'D:\Maven\apache-maven-3.8.4\bin\mvn.cmd' '-DskipTests' '-Dmaven.repo.local=D:\Paper\netops\backend\ops\.m2repo' '-o' '-llr' package
+```
+
+- `-Dmaven.repo.local=...` 在 PowerShell 里必须整段加引号，否则会被拆参数；
+- `-llr`（legacy local repository）不能省：`.m2repo` 里记录的仓库 id 是 `alimaven`，与当前 settings 的 `aliyun-public` 对不上，不加会报 parent POM 无法解析；
+- 默认的 `C:\Users\lastwill\.m2\repository` 不全（缺 maven-resources-plugin 等），所以必须用 `.m2repo`。
+- 打包后启动：`powershell -NoProfile -ExecutionPolicy Bypass -File D:\Paper\netops\start.ps1 -NoBrowser`。
+
+### 兜底方式：javac 打补丁（没有 Maven 时）
+
+源码在 src/main/java，编译用 D:\TemurinJDK\bin：
 
 1. 解出运行期依赖：fat jar 的 BOOT-INF/lib（108 个 jar）与 BOOT-INF/classes，放到 .tmp/opsfix 下；
 2. 编译：**必须带 -parameters**，否则 @PathVariable 取不到参数名；

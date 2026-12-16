@@ -3,6 +3,8 @@
 html, body, #app { height: 100%; }
 body { overflow: hidden; }
 .app-scroll { overflow: auto; min-height: 0; }
+/* 主内容区是唯一的纵向滚动容器：直接子块不参与弹性压缩，避免长页面把卡片压扁、裁掉内部表格 */
+.content > * { flex-shrink: 0; }
 .app-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
 .app-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
 .app-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.24); background-clip: content-box; }
@@ -89,6 +91,10 @@ select.field option { background: #14181d; color: var(--ink) }
 .kv dt { color: var(--ink3) }
 .kv dd { color: var(--ink); margin: 0 }
 
+/* 指标摘要：响应式网格。宽屏并排、窄屏自动减列换行；不横向滚动、不裁切卡片和阴影 */
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 218px), 1fr)); gap:14px; align-items:stretch; flex:0 0 auto; min-width:0; }
+.kpi-grid > * { min-width:0; }
+
 /* 动画 */
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 @keyframes fadeOut { to { opacity: 0 } }
@@ -102,9 +108,15 @@ select.field option { background: #14181d; color: var(--ink) }
 .login-page { height: 100%; display: grid; place-items: center; padding: 24px }
 .login-card { width: 420px; padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 16px }
 .login-card .brand-line { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14px }
-.login-card .brand-line i { width: 26px; height: 26px; border-radius: 8px; background: var(--blue); box-shadow: inset 0 1px 0 rgba(255,255,255,.4) }
+.login-card .brand-line i { width: 26px; height: 26px; border-radius: var(--r-sm); background: var(--brand-mark); box-shadow: var(--brand-mark-shadow) }
 .captcha-box { display: flex; gap: 10px }
 .captcha-box .field { flex: 1 }
+.captcha-reload { width: 118px; height: 38px; flex: none; border: 1px solid var(--edge-soft); border-radius: var(--r-sm); background: rgba(255,255,255,.08); color: var(--ink2); font-size: 11px; cursor: pointer }
+.captcha-reload:disabled { cursor: wait; opacity: .65 }
+@media (max-width: 480px) {
+  .login-page { height: auto; min-height: 100%; padding: 16px }
+  .login-card { width: min(100%, 420px); padding: 20px 18px }
+}
 .captcha-img { width: 118px; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--edge-soft); background: rgba(255,255,255,.9); cursor: pointer; object-fit: cover }
 
 @media (max-width: 900px) {
@@ -114,6 +126,9 @@ select.field option { background: #14181d; color: var(--ink) }
   .filters .frow { align-items: center; }
   .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 }
 @media (max-width: 600px) {
   .page-head { gap: 8px; }

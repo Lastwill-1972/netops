@@ -57,7 +57,7 @@
 
 | 账号 | 姓名 | 能看到什么 |
 |---|---|---|
-| `admin` | 系统管理员 | 全部菜单（含统计报表、操作日志） |
+| `admin` | 系统管理员 | 全部菜单（含统计报表、操作日志、系统管理） |
 | `duty` | 王值班 | 工作台 / 告警 / 工单 / 站点，可建单 |
 | `leader` | 李班组 | 加派单 |
 | `engineer` | 张检修 | 加提交处理结果 |
@@ -70,10 +70,11 @@
 ```
 netops/
 ├── frontend/
-│   ├── opsfrontend/        Vue 3 应用（src/views 七个页面、src/components 公共组件）
+│   ├── opsfrontend/        Vue 3 应用（src/views 八个页面、src/components 公共组件）
 │   └── design/             设计样张：legacy/ 各风格探索、newage/ 暗色玻璃原型
-├── backend/ops/            Spring Boot 服务（README-redis.md 讲 Redis 与打补丁流程）
+├── backend/ops/            Spring Boot 服务（README-redis.md 讲 Redis 与构建方式）
 ├── opsllm/                 LangChain/LangGraph 智能服务（README.md 有降级矩阵）
+├── scripts/                工具脚本：simulate-alarms.ps1 网管告警模拟器 + devices.json 设备清单
 ├── sql/schema.sql          建表 + 演示数据
 ├── start.ps1 / stop.ps1    一键启停（附 .cmd 双击入口）
 └── README.md               运行手册：端口、账号、排错
@@ -96,9 +97,10 @@ netops/
 
 ## 已知限制
 
-- 后端没有「班组成员列表」接口，派单弹窗的班组取自 `/api/stats/teams`，处理人只能填数字 ID（种子 1–5）；
-- `/api/stats/overview` 忽略 `days` 参数，所以报表里的 KPI 与占比是全量口径，只有趋势按天过滤（界面已标注）；
-- 检索是 BM25 关键词召回，换一种说法提问可能召不回条款；
+- 账号 / 班组 / 字典维护集中在「系统管理」页（`/system`，需 `user:manage` / `dict:manage`，仅系统管理员有）；改角色或班组后需重新登录才生效（JWT 里带 role、teamId）；
+- `/api/stats/*` 统一按 `days`（近 N 天、含今天）过滤：概览、故障原因、班组对比、趋势与导出口径一致；工作台固定看近 30 天，报表页可切 7/14/30 天；
+- 告警只能用北向接入口 `POST /api/alarms/ingest` 写入（`X-Alarm-Token` 口令），没有后台补录界面；`netops/scripts/simulate-alarms.ps1` 是配套的网管告警模拟器，可按需灌入一批贴近真实设备的告警（用法见 [netops/README.md](netops/README.md)「模拟网管告警」）；
+- 检索是 BM25（中文 bigram，加查询侧口语→书面词同义词扩展），不是向量检索；规程里没写的主题会返回「资料里没有相关规定」；
 - 智能服务需要 `opsllm/.env` 里的 `AI_API_KEY`，没有 key 时问答退化为抽取式、根因退化为规则。
 
 ## 文档
@@ -106,6 +108,6 @@ netops/
 | 文档 | 内容 |
 |---|---|
 | [netops/README.md](netops/README.md) | 启动/停止、端口、账号、常见故障 |
-| [netops/backend/ops/README-redis.md](netops/backend/ops/README-redis.md) | 键空间、限流规则、缓存失效、无 mvn 时的打补丁流程 |
+| [netops/backend/ops/README-redis.md](netops/backend/ops/README-redis.md) | 键空间、限流规则、缓存失效、离线 Maven 构建与补丁流程 |
 | [netops/opsllm/README.md](netops/opsllm/README.md) | 检索与根因的实现、配置项、降级矩阵、缓存 |
 | [netops/frontend/opsfrontend/README.md](netops/frontend/opsfrontend/README.md) | 前端结构、路由与权限约定、构建 |

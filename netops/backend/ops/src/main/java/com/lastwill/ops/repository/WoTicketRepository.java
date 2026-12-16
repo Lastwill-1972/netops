@@ -17,6 +17,8 @@ public interface WoTicketRepository extends JpaRepository<WoTicket, Long> {
 
     Optional<WoTicket> findByIdAndDeleted(Long id, Integer deleted);
 
+    boolean existsByTeamIdAndDeleted(Long teamId, Integer deleted);
+
     List<WoTicket> findByDeletedAndCreateTimeGreaterThanEqualOrderByIdAsc(Integer deleted, LocalDateTime from);
 
     @Query("""
