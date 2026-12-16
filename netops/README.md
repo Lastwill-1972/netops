@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms
 
 - 口令默认用开发值 `netops-alarm-ingest-token-2026`，也可用 `-AlarmToken` 或环境变量 `NETOPS_ALARM_TOKEN` 覆盖；
 - 告警级别只认 `CRITICAL / MAJOR / MINOR / WARNING`，类型只认 `LINK_DOWN / DEVICE_OFFLINE / POWER_FAULT / LOS / HIGH_TEMP / LOOP`；
-- 同一设备同一类型 10 分钟内只收第一条（去重窗口），重复的会在输出里标成「去重」；`CRITICAL` 会自动建一张待派单工单，其余级别进入「待处理」等值班员点「建单」；
+- 同一设备同一类型 5 分钟内只收第一条（去重窗口，去重键按分钟分桶），重复的会在输出里标成「去重」；`CRITICAL` 会自动建一张待派单工单，其余级别进入「待处理」等值班员点「建单」；
 - 单次推送结束后会打印「新接入 / 其中自动建单 / 去重 / 失败」汇总。
 
 ## 排错

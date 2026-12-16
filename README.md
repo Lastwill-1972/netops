@@ -85,7 +85,7 @@ netops/
 
 ## 几个设计上的选择
 
-- **告警去重**：同一设备同一类型 10 分钟内只落一条库，Redis `setIfAbsent` 抢窗口，抢不到就丢弃；
+- **告警去重**：同一设备同一类型 5 分钟内只落一条库（去重键按分钟分桶），Redis `setIfAbsent` 抢窗口，抢不到就丢弃；
   紧急告警自动建单，值班员只处理异常。
 - **工单状态机**：`PENDING_DISPATCH → PROCESSING → PENDING_ACCEPT → CLOSED`，
   能做什么动作由后端 `/api/meta/ticket-transitions/{fromStatus}` 按角色给出，前端只负责渲染，

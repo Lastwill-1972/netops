@@ -8,7 +8,7 @@ Redis 在这个服务里只做三件事：验证码、告警去重、缓存与�
 | 键 | 类型 | TTL | 写入方 | 说明 |
 |---|---|---|---|---|
 | netops:captcha:{key} | string | 120s | CaptchaService | 图形验证码答案，Redis 不可用回落本机 Map |
-| netops:alarm:dedupe:{deviceId}:{type}:{时间窗} | string(setIfAbsent) | 10min | AlarmService.markInRedis | 10 分钟窗口内的重复告警；不可用时回落数据库同键+时间窗判断 |
+| netops:alarm:dedupe:{deviceId}:{type}:{分钟桶} | string(setIfAbsent) | 5min | AlarmService.markInRedis | 5 分钟去重窗口（`app.alarm.dedupe-minutes`）内的重复告警；不可用时回落数据库同键+时间窗判断 |
 | netops:login:fail:{username} | string(INCR) | 5min | LoginGuard.onFailure | 连续失败次数，首次写入时设 TTL |
 | netops:login:lock:{username} | string | 15min | LoginGuard.onFailure | 失败满 5 次写入；存在即拒绝登录（正确密码也拒） |
 | netops:cache:dict:{dictType} | string(JSON) | 300s | CacheService | sys_dict 按类型缓存 |

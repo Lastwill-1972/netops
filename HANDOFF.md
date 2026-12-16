@@ -58,7 +58,7 @@
   - **系统管理**：后端 `UserController(/api/users)`、`TeamController(/api/teams)`、`DictController(/api/dicts)`、重写 `DictService`、新增 `UserService` / `TeamService` 及 DTO；前端 `SystemView.vue`（用户 / 班组 / 字典三个 tab）、`/api/users/options` + `/api/teams/options` 开放给有 `ticket:view` 的账号，派单弹窗改用真实班组与人员下拉。写操作都记操作日志（模块 user / team / dict）。
   - **虚拟字典**：`GET /api/meta/dicts/{ALARM_STATUS|TICKET_STATUS|TEAM|...}` 对这三类不再返回空数组——前两类按状态枚举、`TEAM` 按 `sys_team` 当前行生成（`MetaController`）。
   - **统计口径**：`/api/stats/overview` 已按 `days` 过滤；工作台统一看近 30 天（文案已同步），报表页可切 7 / 14 / 30 天并标注「近 N 天口径 · 告警 X 条」。
-  - **告警模拟器**：`netops\scripts\simulate-alarms.ps1`（`-Count` / `-IntervalMs` / `-DryRun` / `-Loop` / `-AlarmToken` / `-BaseUrl`）+ `devices.json`（6 台在运设备 + 各自可发生的告警类型与级别），按设备类型生成合理告警文案；已用它推送 14 条（6 条 CRITICAL 自动建单、0 失败、0 去重），并额外用一条验证了 10 分钟去重窗口会按重复拦下。
+  - **告警模拟器**：`netops\scripts\simulate-alarms.ps1`（`-Count` / `-IntervalMs` / `-DryRun` / `-Loop` / `-AlarmToken` / `-BaseUrl`）+ `devices.json`（6 台在运设备 + 各自可发生的告警类型与级别），按设备类型生成合理告警文案；已用它推送 14 条（6 条 CRITICAL 自动建单、0 失败、0 去重），并额外用一条验证了 5 分钟去重窗口会按重复拦下。
   - **探针账号清理**：联调遗留的 12 个 DUTY 探针账号（`probe3317`、`probe883`、`cs641`、`vx43956`、`fx16715`、`lastwill01` 等）已逻辑删除；库里只剩 5 个演示账号（admin / duty / leader / engineer / manager）。当前数据量：告警 27、工单 14（待派单 12 / 处理中 1 / 已关闭 1）、站点 5、设备 7、班组 2 启用、字典 30、用户 5。
   - **检索增强**：`opsllm/app/retriever.py` 增加查询侧同义词扩展 `SYNONYMS`（掉线/断线/失联/退服→离线、断电/停电/市电→失电/交流输入、环回/自环→环路、光衰→光功率、坏了/损坏→故障、多久→时限 等，只扩查询不动索引）；《光传输设备故障处理规程》补了「第七条 环路风暴处置」（条款 18→19）。实测 `/qa`「端口环回导致广播风暴怎么处理」→ 命中第七条，`mode=llm`；「设备掉线了怎么办」→ 命中第四条 设备离线处置；「今天天气怎么样」→ `rule` / `hit=false`。
   - **前端卡片布局修复**：KPI 摘要改响应式网格（去掉横向滚动条）、统计卡横向轨道移出 `overflow:hidden` 裁切容器并留出阴影空间、取消密集卡片的悬浮位移大阴影、窄屏表格改为卡片内横向滚动（390px 无整页横向溢出）。
@@ -95,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms
 
 ### 6.1 高优先级 —— 已完成
 - ~~**接入真实告警数据**~~：已用 `netops\scripts\simulate-alarms.ps1` 按 6 台在运设备的真实台账推送 14 条贴近真实设备的告警（并验证去重窗口、自动建单、待处理确认），告警页/工作台/报表均显示正常。
-  接入口不变：`POST /api/alarms/ingest`，头 `X-Alarm-Token: netops-alarm-ingest-token-2026`，`alarm_level` 只认 `CRITICAL/MAJOR/MINOR/WARNING`，`alarm_type` 只认字典 6 个码，同设备同类型 10 分钟去重（Redis）。
+  接入口不变：`POST /api/alarms/ingest`，头 `X-Alarm-Token: netops-alarm-ingest-token-2026`，`alarm_level` 只认 `CRITICAL/MAJOR/MINOR/WARNING`，`alarm_type` 只认字典 6 个码，同设备同类型 5 分钟去重窗口（去重键按分钟分桶，Redis `setIfAbsent`）。
 - ~~**班组成员目录接口**~~：已补 `GET /api/users/options?teamId=`、`GET /api/teams/options`（后端 `UserController` / `TeamController`，`ticket:view` 或 `user:manage` 可取），派单弹窗为「班组下拉 + 处理人下拉（按班组过滤启用账号）」。
 
 ### 6.2 已知但没修的 —— 现状
