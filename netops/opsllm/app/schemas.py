@@ -27,6 +27,7 @@ class QaResponse(BaseModel):
     sources: List[SourceItem]
     hit: bool
     mode: str
+    confidence: float = 0.0
 
 
 class AlarmItem(BaseModel):
@@ -58,4 +59,14 @@ class RcaResponse(BaseModel):
     suggestion: str
     evidence: List[str]
     confidence: float
+    mode: str
+
+
+class InspectionSummaryRequest(BaseModel):
+    facts: str = Field(min_length=1, max_length=4000)
+    period_hours: int = 24
+
+
+class InspectionSummaryResponse(BaseModel):
+    summary: str
     mode: str

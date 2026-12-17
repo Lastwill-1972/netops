@@ -20,4 +20,7 @@ public interface CmLinkRepository extends JpaRepository<CmLink, Long> {
     @Query("select c from CmLink c where c.deleted = 0"
             + " and c.aDeviceId in (:deviceIds) and c.zDeviceId in (:deviceIds)")
     java.util.List<CmLink> findAllBetweenDevices(@Param("deviceIds") java.util.List<Long> deviceIds);
+
+    @Query("select c from CmLink c where c.deleted = 0 order by c.id asc")
+    java.util.List<CmLink> findActive();
 }

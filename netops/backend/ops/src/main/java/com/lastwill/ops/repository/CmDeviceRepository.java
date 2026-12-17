@@ -36,4 +36,8 @@ public interface CmDeviceRepository extends JpaRepository<CmDevice, Long> {
     /** 导入时一次性取出全部设备（连已删的也取），免得每行都查一次库。 */
     @Query("select d from CmDevice d")
     List<CmDevice> findAllForImport();
+
+    List<CmDevice> findByDeletedOrderByIdAsc(Integer deleted);
+
+    long countByDeleted(Integer deleted);
 }

@@ -41,6 +41,11 @@ public class AiClient {
         return post("/rca", new AiDtos.RcaReq(alarms, links, windowMinutes), AiDtos.RcaResp.class);
     }
 
+    public Optional<AiDtos.InspectionSummaryResp> inspectionSummary(String facts, int periodHours) {
+        return post("/inspection-summary", new AiDtos.InspectionSummaryReq(facts, periodHours),
+                AiDtos.InspectionSummaryResp.class);
+    }
+
     private <T> Optional<T> post(String path, Object body, Class<T> type) {
         try {
             T resp = restClient.post()

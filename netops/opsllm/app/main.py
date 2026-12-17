@@ -7,9 +7,11 @@ from .config import settings
 from .graph import build_graph
 from .qa import QaService
 from .rca import get_service
-from .schemas import QaRequest, QaResponse, RcaRequest, RcaResponse
+from .schemas import InspectionSummaryRequest, InspectionSummaryResponse, QaRequest, QaResponse, RcaRequest, RcaResponse
+from .summary import SummaryService
 
 qa_service = QaService()
+summary_service = SummaryService()
 
 
 @asynccontextmanager
@@ -31,6 +33,8 @@ def health() -> dict:
         "model": settings.ai_model,
         "retrieval": "bm25",
         "rca_graph": ["select", "judge", "validate"],
+        "safety": ["mask", "injection_guard"],
+        "confidence": True,
         "cache": cache.ping(),
     }
 
@@ -43,3 +47,9 @@ def qa(req: QaRequest) -> QaResponse:
 @app.post("/rca", response_model=RcaResponse)
 def rca(req: RcaRequest) -> RcaResponse:
     return get_service().analyze(req)
+
+
+@app.post("/inspection-summary", response_model=InspectionSummaryResponse)
+def inspection_summary(req: InspectionSummaryRequest) -> InspectionSummaryResponse:
+    summary, mode = summary_service.summarize(req.facts, req.period_hours)
+    return InspectionSummaryResponse(summary=summary, mode=mode)

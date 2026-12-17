@@ -24,8 +24,8 @@ public final class AiDtos {
     public record QaSource(String id, String doc, String clause, String text, Double score) {
     }
 
-    /** 对应 schemas.QaResponse；mode 是 llm / chat / rule / mock，前端要显示出来。 */
-    public record QaResp(String answer, List<QaSource> sources, Boolean hit, String mode) {
+    /** 对应 schemas.QaResponse；mode 是 llm / chat / rule / mock / guard，前端要显示出来。 */
+    public record QaResp(String answer, List<QaSource> sources, Boolean hit, String mode, Double confidence) {
     }
 
     /** 对应 schemas.AlarmItem：后端把告警译成模型看得懂的字段，模型不碰数据库。 */
@@ -43,5 +43,12 @@ public final class AiDtos {
     /** 对应 schemas.RcaResponse：只给建议，采纳与否由人在页面上点。 */
     public record RcaResp(String rootCauseAlarmNo, String rootCauseDevice, String reason, String suggestion,
                           List<String> evidence, Double confidence, String mode) {
+    }
+
+    /** 对应 schemas.InspectionSummaryRequest，facts 由后端从监测、拓扑、告警数据拼好。 */
+    public record InspectionSummaryReq(String facts, @JsonProperty("period_hours") Integer periodHours) {
+    }
+
+    public record InspectionSummaryResp(String summary, String mode) {
     }
 }

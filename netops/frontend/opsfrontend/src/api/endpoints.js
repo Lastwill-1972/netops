@@ -101,4 +101,24 @@ export const dictApi = {
 
 export const aiApi = {
   ask: (question, history = []) => post('/api/ai/ask', { question, history }),
+  feedback: (question, verdict, mode) => post('/api/ai/feedback', { question, verdict, mode }),
+  inspectionSummary: (hours = 24) => post('/api/ai/inspection-summary?hours=' + hours),
+}
+
+// 巡检计划：读取需 alarm:view，新增/修改/删除需 alarm:confirm
+export const inspectionApi = {
+  list: () => get('/api/inspections'),
+  create: (body) => post('/api/inspections', body),
+  update: (id, body) => put('/api/inspections/' + id, body),
+  remove: (id) => del('/api/inspections/' + id),
+}
+
+// 监测中心与拓扑：指标时序、阈值规则、链路质量、拓扑节点
+export const metricApi = {
+  overview: (hours = 24) => get('/api/metrics/overview', { hours }),
+  latest: (hours = 24) => get('/api/metrics/latest', { hours }),
+  series: (deviceId, metricCode, hours = 24) => get('/api/metrics/series', { deviceId, metricCode, hours }),
+  rules: () => get('/api/metrics/rules'),
+  linkQuality: () => get('/api/metrics/link-quality'),
+  topology: () => get('/api/topology'),
 }

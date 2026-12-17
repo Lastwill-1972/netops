@@ -34,4 +34,9 @@ public interface AlAlarmRepository extends JpaRepository<AlAlarm, Long> {
     /** 根因判断用：取 [from, to] 这个时间窗内的告警，按发生时间升序。 */
     java.util.List<AlAlarm> findByOccurTimeBetweenOrderByOccurTimeAsc(java.time.LocalDateTime from,
                                                                       java.time.LocalDateTime to);
+
+    long countBySourceAndCreateTimeGreaterThanEqual(String source, java.time.LocalDateTime from);
+
+    @Query("select a.deviceId, count(a) from AlAlarm a where a.status in ('NEW', 'TICKETED') group by a.deviceId")
+    java.util.List<Object[]> countActiveGroupByDevice();
 }

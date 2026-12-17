@@ -263,3 +263,75 @@ INSERT IGNORE INTO cm_link (link_code, a_device_id, z_device_id, media_type, ban
 SELECT 'L-003',a.id,z.id,'网线','1G' FROM cm_device a, cm_device z WHERE a.device_code='SW-001' AND z.device_code='OLT-001';
 
 
+
+-- ============ 监测指标与时序存储（2026-12-17 新增） ============
+-- 设备指标采样：一行一个指标点，按时序查询/聚合；采集来源为北向接口或 scripts/simulate-metrics.ps1
+CREATE TABLE IF NOT EXISTS mon_metric (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  device_id BIGINT NOT NULL,
+  metric_code VARCHAR(32) NOT NULL COMMENT '指标编码：cpu_usage/mem_usage/temp/rx_power/port_util/packet_loss/latency',
+  metric_value DECIMAL(12,3) NOT NULL,
+  unit VARCHAR(16) NULL,
+  collect_time DATETIME NOT NULL COMMENT '采样时间',
+  source VARCHAR(32) NULL COMMENT '来源：指标监测/模拟器等',
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_metric_device_code_time (device_id, metric_code, collect_time),
+  KEY idx_metric_time (collect_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='设备指标时序采样';
+
+-- 指标阈值规则：低于 crit_min / 高于 crit_max 为紧急，低于 warn_min / 高于 warn_max 为次要，越限触发告警
+CREATE TABLE IF NOT EXISTS mon_metric_rule (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  metric_code VARCHAR(32) NOT NULL,
+  metric_name VARCHAR(64) NOT NULL,
+  unit VARCHAR(16) NULL,
+  warn_min DECIMAL(12,3) NULL,
+  warn_max DECIMAL(12,3) NULL,
+  crit_min DECIMAL(12,3) NULL,
+  crit_max DECIMAL(12,3) NULL,
+  warn_level VARCHAR(16) NOT NULL DEFAULT 'MINOR',
+  crit_level VARCHAR(16) NOT NULL DEFAULT 'CRITICAL',
+  alarm_type VARCHAR(32) NOT NULL DEFAULT 'PERF_THRESHOLD',
+  enabled TINYINT NOT NULL DEFAULT 1,
+  remark VARCHAR(255) NULL,
+  UNIQUE KEY uk_metric_rule_code (metric_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='指标阈值与预警规则';
+
+INSERT INTO sys_dict (dict_type, dict_code, dict_name, sort_no) VALUES ('alarm_type','PERF_THRESHOLD','性能越限',7)
+ON DUPLICATE KEY UPDATE dict_name = VALUES(dict_name);
+
+INSERT IGNORE INTO mon_metric_rule
+(metric_code, metric_name, unit, warn_min, warn_max, crit_min, crit_max, warn_level, crit_level, alarm_type, enabled, remark) VALUES
+('cpu_usage','CPU 使用率','%',NULL,80,NULL,92,'MINOR','MAJOR','PERF_THRESHOLD',1,'持续高负载可能影响单板转发'),
+('mem_usage','内存使用率','%',NULL,85,NULL,95,'MINOR','MAJOR','PERF_THRESHOLD',1,'内存泄漏时持续上升'),
+('temp','设备温度','℃',NULL,55,NULL,65,'MINOR','CRITICAL','HIGH_TEMP',1,'主控板/电源过温会触发自动建单'),
+('rx_power','收光功率','dBm',-28,NULL,-32,NULL,'MINOR','MAJOR','LOS',1,'低于灵敏度门限需清洁光纤或更换光模块'),
+('port_util','端口利用率','%',NULL,80,NULL,92,'MINOR','MAJOR','PERF_THRESHOLD',1,'利用率过高时关注是否有突发流量'),
+('packet_loss','丢包率','%',NULL,1,NULL,5,'MINOR','MAJOR','PERF_THRESHOLD',1,'丢包升高影响链路质量评分'),
+('latency','链路时延','ms',NULL,30,NULL,100,'MINOR','MAJOR','PERF_THRESHOLD',1,'时延突增时排查传输链路');
+-- ============ 巡检计划（2026-12-17 新增） ============
+CREATE TABLE IF NOT EXISTS inspection_plan (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  plan_no VARCHAR(32) NOT NULL,
+  plan_name VARCHAR(100) NOT NULL,
+  site_id BIGINT NULL,
+  cycle_type VARCHAR(16) NOT NULL DEFAULT 'WEEKLY' COMMENT 'DAILY/WEEKLY/MONTHLY',
+  next_run_date DATE NULL,
+  owner_name VARCHAR(32) NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED/PAUSED',
+  remark VARCHAR(255) NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_inspection_plan_no (plan_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='巡检计划';
+
+INSERT IGNORE INTO inspection_plan (plan_no, plan_name, site_id, cycle_type, next_run_date, owner_name, status, remark)
+SELECT 'IP-001','龙泉变电站通信设备周巡检', id, 'WEEKLY', DATE_ADD(CURDATE(), INTERVAL 2 DAY), '检修一班', 'ENABLED', '检查 SDH/交换机运行状态、收光功率与机柜温度'
+FROM cm_site WHERE site_code = 'SD-001' AND deleted = 0 LIMIT 1;
+INSERT IGNORE INTO inspection_plan (plan_no, plan_name, site_id, cycle_type, next_run_date, owner_name, status, remark)
+SELECT 'IP-002','双流变电站通信设备周巡检', id, 'WEEKLY', DATE_ADD(CURDATE(), INTERVAL 4 DAY), '检修二班', 'ENABLED', '检查传输设备、路由器端口与链路质量'
+FROM cm_site WHERE site_code = 'SD-002' AND deleted = 0 LIMIT 1;
+INSERT IGNORE INTO inspection_plan (plan_no, plan_name, site_id, cycle_type, next_run_date, owner_name, status, remark)
+SELECT 'IP-003','中心通信机房月度巡检', id, 'MONTHLY', DATE_ADD(CURDATE(), INTERVAL 12 DAY), '电源班', 'ENABLED', '检查通信电源、蓄电池组与环境温湿度'
+FROM cm_site WHERE site_code = 'RM-001' AND deleted = 0 LIMIT 1;

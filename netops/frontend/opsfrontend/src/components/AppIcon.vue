@@ -24,6 +24,8 @@ const paths = {
   logout: 'M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9',
   filter: 'M4 6h16M7 12h10M10 18h4',
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',
+  monitor: 'M3 12h4l2-5 4 10 2-5h6',
+  topology: 'M4 4h6v5H4zM14 15h6v5h-6zM4 15h6v5H4zM7 9v6M10 6.5h4v11h-2',
 }
 </script>
 

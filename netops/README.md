@@ -30,7 +30,7 @@ cd D:\Paper\netops\frontend\opsfrontend;  npm run dev
 
 | 账号 | 姓名 | 能看到的菜单 |
 |---|---|---|
-| admin | 系统管理员 | 全部（含系统管理、统计报表、操作日志） |
+| admin | 系统管理员 | 全部 10 个菜单（含监测中心、网络拓扑、巡检计划、系统管理、统计报表、操作日志） |
 | duty | 王值班 | 工作台 / 告警监控 / 工单管理 / 站点与设备 |
 | leader | 李班组 | 同上 + 可派单 |
 | engineer | 张检修 | 同上 + 可提交处理结果 |
@@ -54,10 +54,30 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms
 - 同一设备同一类型 5 分钟内只收第一条（去重窗口，去重键按分钟分桶），重复的会在输出里标成「去重」；`CRITICAL` 会自动建一张待派单工单，其余级别进入「待处理」等值班员点「建单」；
 - 单次推送结束后会打印「新接入 / 其中自动建单 / 去重 / 失败」汇总。
 
+## 指标仿真、故障测试与问答评估
+
+```powershell
+# 指标时序仿真（默认 24 小时、30 分钟粒度，约 1700+ 采样点；经 /api/metrics/ingest 写入并触发阈值告警）
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-metrics.ps1
+
+# 故障场景测试：9 个场景（自动建单/待确认/去重/环路/离线/电源/3 类非法输入），结果写 fault-test-result.json
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\run-fault-tests.ps1
+
+# 问答评估：14 题（RAG 10、chat 2、guard 1、privacy 1）+ 无 RAG 基线，结果写 eval-result.json
+cd D:\Paper\netops\opsllm
+.\.venv\Scripts\python.exe ..\scripts\evaluate-qa.py --out ..\scripts\eval-result.json
+```
+
+- 指标仿真后可在前端「监测中心」「网络拓扑」查看 KPI、时序图、阈值规则、设备最新指标与链路质量；阈值越限复用告警 5 分钟去重与紧急自动建单。
+- 重跑故障测试前清理 Redis `netops:alarm:dedupe:*` 或等 5 分钟窗口过期；问答评估脚本会自动清 `netops:llm:*` 缓存。
+- 当前实测基线：故障测试 9/9 通过；RAG 来源命中 10/10、引用合法 10/10、关键词覆盖 0.9667 vs 无 RAG 0.3834、RAG 平均时延 1059.2ms；详见 `docs1\06-故障测试与模型评估报告.md`。
+
 ## 排错
 
 - **端口被占**：`start.ps1 -Restart`，或 `netstat -ano | findstr :5173` 找到 PID 后 `taskkill /PID <pid> /F`。
 - **后端 90 秒没起来**：看 `.run\logs\backend.err.log`；最常见是 3306 没起，或者 jar 被换成没打补丁的版本。
 - **前端起来了但接口 403**：后端 CORS 只放行 `localhost:5173` 与 `127.0.0.1:5173`，别用别的端口直连 8080；vite 的代理已经去掉 Origin 头。
-- **页面能开但没数据**：确认 8081 的 `/health` 里 `llm` 与 `cache` 字段；`llm=false` 是没读到 `.env` 里的 key，服务本身是好的。
+- **页面能开但没数据**：确认 8081 的 `/health` 里 `llm`、`chat`、`cache` 字段（`clauses` 应为 36、`safety` 含 `mask`/`injection_guard`）；`llm=false` 是没读到 `.env` 里的 key，服务本身是好的。
+- **监测中心没有曲线**：运行 `scripts\simulate-metrics.ps1`，并确认采样时间落在页面所选 6/24/72 小时窗口内。
+- **巡检摘要降级 / 问答被拦截**：模型超时或不可用时摘要返回数据摘录（`degraded=true`）；输入含“忽略指令/索要系统提示词”等注入语句会被 `mode=guard` 拒绝并显示“安全拦截”。
 - 本机 `Get-NetTCPConnection` 在受限终端里会「拒绝访问」，脚本用 `netstat -ano` 代替；vite 只监听 `::1`，所以端口探测同时试 `127.0.0.1` 和 `::1`。

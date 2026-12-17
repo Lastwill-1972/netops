@@ -36,9 +36,9 @@ async function ask(text) {
   await scrollDown()
   try {
     const resp = await aiApi.ask(q, prior)
-    history.value.push({ role: 'ai', ...resp })
+    history.value.push({ role: 'ai', q, review: '', ...resp })
   } catch (e) {
-    history.value.push({ role: 'ai', answer: e.message, sources: [], hit: false, mode: 'offline', degraded: true })
+    history.value.push({ role: 'ai', q, review: '', answer: e.message, sources: [], hit: false, mode: 'offline', degraded: true, confidence: 0 })
   } finally {
     asking.value = false
     await scrollDown()
@@ -63,14 +63,38 @@ const MODE_LABEL = {
   mock: '原文摘录',
   rule: '未命中',
   offline: '离线',
+  guard: '安全拦截',
 }
 function modeLabel(mode) {
   return MODE_LABEL[mode] || mode || ''
 }
 function badgeText(m) {
+  if (m.mode === 'guard') return '安全拦截'
   if (m.mode === 'chat') return '通用对话'
   if (m.hit) return '命中知识库'
   return m.degraded ? '降级回答' : '未命中'
+}
+function confLabel(c) {
+  const n = Number(c || 0)
+  if (n >= 0.75) return '高'
+  if (n >= 0.5) return '中'
+  return '低'
+}
+function confClass(c) {
+  const n = Number(c || 0)
+  if (n >= 0.75) return 'done'
+  if (n >= 0.5) return 'work'
+  return 'warn'
+}
+async function review(m, verdict) {
+  if (m.review) return
+  try {
+    await aiApi.feedback(m.q || '', verdict, m.mode || '')
+    m.review = verdict
+    toast.ok('已记录人工审核意见')
+  } catch (e) {
+    toast.err(e)
+  }
 }
 
 function reset() {
@@ -79,7 +103,7 @@ function reset() {
 </script>
 
 <template>
-  <BaseDrawer v-model:open="open" title="智能问答" subtitle="规程问答（带条款出处）· 通用助手对话" wide>
+  <BaseDrawer v-model:open="open" title="智能问答" subtitle="规程问答（带出处与置信提示）· 通用助手对话 · 人工审核" wide>
     <div ref="bodyRef" class="col" style="gap: 12px">
       <div v-if="!history.length" class="lg lg--thin" style="padding: 14px">
         <div class="ink3" style="font-size: 12px; margin-bottom: 8px">可以这样问（规程问题会标出处，其他问题直接聊）</div>
@@ -105,10 +129,20 @@ function reset() {
               <div class="ink3" style="margin-top: 3px">{{ s.text }}</div>
             </div>
           </div>
-          <div class="row" style="gap: 6px; margin-top: 10px">
-            <span class="tag" :class="m.hit || m.mode === 'chat' ? 'done' : 'warn'">{{ badgeText(m) }}</span>
-            <span v-if="m.mode && m.mode !== 'chat'" class="tag">{{ modeLabel(m.mode) }}</span>
+          <div class="row" style="gap: 6px; margin-top: 10px; flex-wrap: wrap">
+            <span class="tag" :class="m.mode === 'guard' ? 'crit' : (m.hit || m.mode === 'chat' ? 'done' : 'warn')">{{ badgeText(m) }}</span>
+            <span v-if="m.mode && m.mode !== 'chat' && m.mode !== 'guard'" class="tag">{{ modeLabel(m.mode) }}</span>
             <span v-if="m.degraded && m.mode !== 'offline'" class="tag crit">降级回答</span>
+            <span v-if="m.confidence != null && m.mode !== 'offline'" class="tag" :class="confClass(m.confidence)" title="按检索得分/回答模式估算，仅供参考">
+              置信 {{ confLabel(m.confidence) }} · {{ Math.round(Number(m.confidence || 0) * 100) }}%
+            </span>
+          </div>
+          <div v-if="m.mode !== 'offline'" class="row" style="gap: 8px; margin-top: 8px; flex-wrap: wrap">
+            <span class="ink3" style="font-size: 11.5px">人工审核：</span>
+            <button class="btn btn--ghost btn--sm" type="button" :disabled="!!m.review" @click="review(m, 'adopt')">采纳</button>
+            <button class="btn btn--ghost btn--sm" type="button" :disabled="!!m.review" @click="review(m, 'doubt')">存疑</button>
+            <span v-if="m.review" class="ink3" style="font-size: 11.5px">已记录：{{ m.review === 'adopt' ? '采纳' : '存疑' }}</span>
+            <span class="ink3" style="font-size: 11.5px; margin-left: auto">模型输出仅作辅助决策</span>
           </div>
         </div>
       </div>

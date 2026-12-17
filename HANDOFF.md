@@ -2,8 +2,8 @@
 
 > 写给下一位接手的人（Codex / Gemini / 任何人）。本文件只讲**怎么接手**，不讲功能细节；
 > 功能与运行说明在 `README.md`、设计取舍在根 `README.md` 的「几个设计上的选择」。
-> 初版生成于 2026-12-08，对应提交 `84074a5`（分支 `main`）；**2026-12-16 收尾更新**：原 §6 的 TODO 已全部处理，
-> 现状见 §1、§6。历史内容保留在原处，过时处已就地标注。
+> 初版生成于 2026-12-08，对应提交 `84074a5`（分支 `main`）；**2026-12-16 收尾更新**：原 §6 的 TODO 已全部处理；
+> **2026-12-17 续作更新**：监测中心、网络拓扑、巡检计划与摘要、AI 安全层/置信度/人工审核、故障与问答评估已完成，详情见 §4.1。历史内容保留在原处，过时处已就地标注或由新章节覆盖。
 
 ---
 
@@ -11,25 +11,25 @@
 
 三层服务（Vue3 前端 / Spring Boot 后端 / LangChain 智能服务）**全部打通并联调通过**，一键脚本能冷启动。
 2026-12-16 收尾后：**系统管理（用户 / 班组 / 字典）已补齐、库里是逼真的模拟网管告警、联调探针账号已清空、换说法提问能召回规程**。
-功能侧没有已知阻塞项；仅剩两项可选增强（向量检索、论文材料接入流程，见 §6.3）。
+2026-12-17 续作后：**已补齐监测中心（指标时序/阈值预警/链路质量）、网络拓扑、巡检计划与巡检报告摘要、AI 安全层（脱敏/注入拦截/置信度/人工审核），并完成故障测试 9/9 与问答评估（RAG vs 无 RAG），项目已对照任务书补齐主要功能缺口**。仍可选的增强：向量检索、板卡/端口/光缆 OTDR、Docker 部署、论文材料流程（见 §6.3）。
 
 ```
 仓库根  D:\Paper\            ← git 仓库，remote: https://github.com/Lastwill-1972/netops
 工程    D:\Paper\netops\
-  frontend\opsfrontend\     Vue3 + Vite，5173（八个页面）
+  frontend\opsfrontend\     Vue3 + Vite，5173（登录 + 10 个业务页面，SVG 图表，无 Element/ECharts）
   backend\ops\             Spring Boot 4，8080（产物 target\ops-0.0.1-SNAPSHOT.jar）
-  opsllm\                  FastAPI + LangChain/LangGraph，8081
-  scripts\                 simulate-alarms.ps1 网管告警模拟器 + devices.json 设备清单
-  sql\schema.sql           建表 + 种子数据
+  opsllm\                  FastAPI + LangChain/LangGraph，8081（36 条语料 + 安全层 + 巡检摘要）
+  scripts\                 simulate-alarms.ps1、simulate-metrics.ps1、run-fault-tests.ps1、evaluate-qa.py 及结果
+  sql\schema.sql           建表 + 种子数据（13 张表）
   start.ps1 / stop.ps1     一键启停
 ```
 
 ## 2. 接手第一件事（按顺序，别跳）
 
-1. 读根 `README.md`（架构图、八个页面功能表、五个账号、设计取舍、已知限制）。
-2. 读 `netops\README.md`（启动/停止、端口、模拟网管告警、常见故障）。
+1. 读根 `README.md`（架构图、页面功能表、五个账号、设计取舍、已知限制）与 `docs1\05-开发进度与启动手册.md`（当前进度与验收）。
+2. 读 `netops\README.md`（启动/停止、端口、脚本、常见故障）。
 3. 跑 `.\netops\start.ps1`，等它把 MySQL → Redis → 后端 8080 → opsllm 8081 → 前端 5173 全部拉起来。
-   健康检查：`GET /api/ping`、`GET :8081/health`（应含 `"llm":true`、`"cache":true`、`"clauses":19`）、打开 <http://localhost:5173>。
+   健康检查：`GET /api/ping`、`GET :8081/health`（应含 `"llm":true`、`"chat":true`、`"cache":true`、`"clauses":36`、`"safety":["mask","injection_guard"]`、`"confidence":true`）、打开 <http://localhost:5173>。
 4. 用 `admin / 123456` 登录（验证码是图片，必须人工看或读 Redis，见 §5）。
 
 ## 3. 这台机器的坑（不知道会浪费半天）
@@ -47,7 +47,24 @@
 
 ## 4. 已经做完的（不用重做）
 
-- **前端八页**全部连通真实后端：登录 / 工作台 / 告警 / 工单 / 站点设备 / 统计报表 / 操作日志 / 系统管理（`/system`，仅 `user:manage` 可见）+ AI 抽屉与根因抽屉。
+### 4.1 2026-12-17 续作补齐（当前最新）
+
+- **监测中心（`/monitor`，`alarm:view`）**：新增 `mon_metric` 时序表（实测 3234 条 24h 采样、6 设备均有指标）与 `mon_metric_rule` 7 条阈值规则；后端 `MetricController`（`/api/metrics/ingest|overview|latest|series|rules|link-quality`）与 `TopologyController`（`/api/topology`）；`simulate-metrics.ps1` 生成 24h 仿真数据并触发性能越限告警（PWR-001/OLT-001/SDH-001/SW-001/RT-001，复用 5 分钟去重与紧急自动建单）；链路质量 L-001=94 优、L-002=16 差、L-003=63 中；前端 `MonitorView.vue` 含 KPI、SVG 指标时序与阈值线、阈值规则表、设备最新指标卡、链路质量表及「巡检摘要」弹窗。
+- **网络拓扑（`/topology`，`device:view`）**：`TopologyView.vue` 按站点分列展示设备节点、运行状态、未闭环告警角标、链路质量着色与标签、设备详情与最新指标/关联链路。
+- **巡检计划（`/inspections`，读 `alarm:view`/写 `alarm:confirm`）**：`inspection_plan` 表 + 3 条种子；后端 `InspectionService`/`InspectionController` 提供列表/新增/修改/删除并写审计日志；前端 `InspectionView.vue` 支持周期、下次巡检日期、负责人、状态与逾期提示，表格窄屏横向滚动。
+- **巡检报告摘要**：opsllm 新增 `/inspection-summary`（`app/summary.py`），后端 `POST /api/ai/inspection-summary?hours=` 汇总设备指标、链路质量与告警事实交模型生成三段式摘要；模型不可用时降级为数据摘录；前端监测中心可打开摘要弹窗，标注“模型输出仅作辅助决策”。
+- **AI 安全与可信（`opsllm/app/safety.py` 等）**：
+  - 提示词注入检测：命中返回 `mode=guard`、`confidence=0`、不调用模型（页面显示单个「安全拦截」标签）；各系统提示词声明输入不可信。
+  - 敏感信息脱敏：手机号 `138****5678`、18 位身份证保留前 4 后 4、邮箱首字符打码；`history` 同样脱敏，脱敏后文本才进入检索、缓存与提示词。
+  - 置信度：`/api/ai/ask` 返回 `confidence`（RAG 0.55+分/60 上限 0.95；chat 0.5；rule 0.2；mock 0.1~0.3；guard 0），前端抽屉展示高/中/低标签与百分比。
+  - 人工审核：回答下「采纳/存疑」调用 `POST /api/ai/feedback`，写入 `sys_op_log`（模块 `ai`，动作 `review`）。
+  - 语料从 19 条扩至 36 条（8 份文件：新增 SDH 设备手册 4 条、交换机路由器手册 4 条、3 个历史案例各 3 条）。
+- **故障测试与问答评估**：`scripts/fault-scenarios.json` + `run-fault-tests.ps1` 9/9 通过（`fault-test-result.json`）；`scripts/eval-dataset.json` + `evaluate-qa.py` 14 题评估（`eval-result.json`）：RAG 来源命中 10/10、引用合法 10/10、关键词覆盖 0.9667 vs 无 RAG 0.3834、RAG 平均时延 1059.2ms vs 无 RAG 1448.9ms；chat 2/2、guard 1/1、privacy 1/1。报告见 `docs1\06-故障测试与模型评估报告.md`、`docs1\07-知识库构建说明.md`、`docs1\08-部署手册.md`。
+- **文档同步**：`docs1\01~05`、`docs1\06~08` 已更新到 2026-12-17 状态；`README.md`、`netops\README.md`、`opsllm\README.md`、`frontend\opsfrontend\README.md` 已补充新页面/接口/脚本说明。
+
+### 4.2 2026-12-16 及之前（历史记录，仍有效）
+
+- **前端页面**（2026-12-16 时为八页）：登录 / 工作台 / 告警 / 工单 / 站点设备 / 统计报表 / 操作日志 / 系统管理（`/system`，仅 `user:manage` 可见）+ AI 抽屉与根因抽屉；2026-12-17 新增监测中心、网络拓扑、巡检计划后共登录 + 10 个业务页面。
   菜单按后端 `perms` 过滤，路由守卫先拦，`npm run build` 通过并按页拆包。
 - **后端 Redis**：验证码、告警去重、字典/站点/概览缓存（版本号失效）、登录失败限流（5 次锁 15 分钟，返回 429）。
 - **opsllm**：LangChain 原生结构 + LangGraph 三节点根因图 + Redis 结果缓存（只缓存 `mode=llm`）。
@@ -87,6 +104,16 @@ Set-Location D:\Paper\netops\frontend\opsfrontend; $env:npm_config_cache='D:\Pap
 
 # 模拟网管推告警（更多参数见 netops\README.md）
 powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms.ps1
+
+# 指标时序仿真（24h、30 分钟粒度，经 /api/metrics/ingest 写入并触发阈值告警）
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-metrics.ps1
+
+# 故障场景测试（重跑前清 netops:alarm:dedupe:* 或等 5 分钟）
+powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\run-fault-tests.ps1
+
+# 问答评估（在 opsllm 目录下；脚本自动清 netops:llm:* 缓存）
+Set-Location D:\Paper\netops\opsllm
+.\.venv\Scripts\python.exe ..\scripts\evaluate-qa.py --out ..\scripts\eval-result.json
 ```
 
 密码统一 `123456`：`admin` / `duty` / `leader` / `engineer` / `manager`（角色与可见菜单见根 README）。
@@ -132,12 +159,16 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\simulate-alarms
 | `netops\backend\ops\README-redis.md` | 改后端 / 动 Redis / 离线 Maven 构建与补丁流程 |
 | `netops\opsllm\README.md` | 动检索、同义词表、根因图、降级逻辑 |
 | `netops\frontend\opsfrontend\README.md` | 动前端：路由表、权限矩阵、系统管理页、已知后端缺口 |
-| `netops\scripts\` | 告警模拟器与设备清单（换设备改 `devices.json`） |
+| `netops\scripts\` | 仿真、故障测试与问答评估脚本及结果 JSON（`devices.json` 设备清单、`fault-scenarios.json`、`eval-dataset.json`） |
+| `docs1\01~05` | 需求分析、数据库、接口、架构、开发进度与验收（已按 2026-12-17 更新） |
+| `docs1\06-故障测试与模型评估报告.md` | 9 个故障场景结果、14 题问答评估汇总与 RAG/无 RAG 对照 |
+| `docs1\07-知识库构建说明.md` | 语料清单、文档规范、检索/安全流程、维护扩展步骤 |
+| `docs1\08-部署手册.md` | Windows 本机部署、配置、构建、启停、升级、排错与生产化注意事项 |
 | `netops\frontend\design\` | 设计样张（legacy 探索稿 + newage 暗色玻璃原型），**不进主链路** |
 
 ---
 
-交接一句话：**服务能跑、功能无缺口、数据已换成模拟网管的真实风格数据、打包/构建/模拟器命令都在 §5；先读根 README 再 `start.ps1`。**
+交接一句话：**服务能跑、核心业务闭环与监测/拓扑/巡检/AI 安全功能齐备、故障测试 9/9 与问答评估已产出、打包/构建/脚本命令都在 §5；先读根 README 与 docs1\05 再 `start.ps1`。**
 ## 交接补充（2026-12-16）：前端卡片布局冲突
 
 > 状态：**已处理**。KPI 改响应式网格、统计卡横向轨道移出裁切容器并留出阴影空间、取消密集卡片悬浮位移与大阴影、主内容区单一纵向滚动、窄屏表格卡片内横向滚动；1440×900 与 390×844 视口实测无整页横向溢出。

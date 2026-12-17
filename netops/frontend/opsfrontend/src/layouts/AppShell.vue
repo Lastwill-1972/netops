@@ -27,6 +27,9 @@ let searchSeq = 0
 const NAV = [
   { name: 'dashboard', label: '用户主页', icon: 'dashboard' },
   { name: 'alarms', label: '告警监控', icon: 'alarm', perm: 'alarm:view' },
+  { name: 'monitor', label: '监测中心', icon: 'monitor', perm: 'alarm:view' },
+  { name: 'topology', label: '网络拓扑', icon: 'topology', perm: 'device:view' },
+  { name: 'inspections', label: '巡检计划', icon: 'check', perm: 'alarm:view' },
   { name: 'tickets', label: '工单管理', icon: 'ticket', perm: 'ticket:view' },
   { name: 'assets', label: '站点与设备', icon: 'site', perm: 'site:view' },
   { name: 'reports', label: '统计报表', icon: 'chart', perm: 'stat:view' },
