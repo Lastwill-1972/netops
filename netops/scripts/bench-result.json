@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-17 12:18:24",
+  "baseUrl": "http://127.0.0.1:8080",
+  "samples": 30,
+  "results": [
+    {
+      "name": "告警分页 /api/alarms",
+      "samples": 30,
+      "avgMs": 28.3,
+      "p50Ms": 31.4,
+      "p95Ms": 35.8,
+      "minMs": 8.4,
+      "maxMs": 36.1
+    },
+    {
+      "name": "监测概览 /api/metrics/overview",
+      "samples": 30,
+      "avgMs": 35.5,
+      "p50Ms": 28.9,
+      "p95Ms": 50.6,
+      "minMs": 25.3,
+      "maxMs": 52.5
+    },
+    {
+      "name": "网络拓扑 /api/topology",
+      "samples": 30,
+      "avgMs": 27.9,
+      "p50Ms": 31.0,
+      "p95Ms": 35.1,
+      "minMs": 12.1,
+      "maxMs": 35.3
+    },
+    {
+      "name": "业务通道 /api/channels",
+      "samples": 30,
+      "avgMs": 15.6,
+      "p50Ms": 15.8,
+      "p95Ms": 28.5,
+      "minMs": 4.8,
+      "maxMs": 29.9
+    },
+    {
+      "name": "巡检计划 /api/inspections",
+      "samples": 30,
+      "avgMs": 15.2,
+      "p50Ms": 15.3,
+      "p95Ms": 30.8,
+      "minMs": 5.1,
+      "maxMs": 31.1
+    },
+    {
+      "name": "影响范围 /api/alarms/{id}/impact",
+      "samples": 30,
+      "avgMs": 29.0,
+      "p50Ms": 30.4,
+      "p95Ms": 39.6,
+      "minMs": 15.2,
+      "maxMs": 42.1
+    },
+    {
+      "name": "知识库列表 /api/kb/documents",
+      "samples": 10,
+      "avgMs": 23.1,
+      "p50Ms": 25.0,
+      "p95Ms": 32.1,
+      "minMs": 6.2,
+      "maxMs": 32.1
+    },
+    {
+      "name": "巡检摘要 /api/ai/inspection-summary",
+      "samples": 3,
+      "avgMs": 1497.1,
+      "p50Ms": 1297.1,
+      "p95Ms": 1920.6,
+      "minMs": 1273.6,
+      "maxMs": 1920.6
+    }
+  ]
+}

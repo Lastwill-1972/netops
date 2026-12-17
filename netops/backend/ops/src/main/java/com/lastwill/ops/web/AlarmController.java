@@ -6,6 +6,7 @@ import com.lastwill.ops.common.Result;
 import com.lastwill.ops.config.AlarmProps;
 import com.lastwill.ops.dto.AlarmIngestReq;
 import com.lastwill.ops.dto.AlarmIngestResp;
+import com.lastwill.ops.dto.ImpactVo;
 import com.lastwill.ops.dto.RcaSuggestionResp;
 import com.lastwill.ops.entity.AlAlarm;
 import com.lastwill.ops.entity.WoTicket;
@@ -13,6 +14,7 @@ import com.lastwill.ops.security.Perms;
 import com.lastwill.ops.security.RequirePerm;
 import com.lastwill.ops.service.AiService;
 import com.lastwill.ops.service.AlarmService;
+import com.lastwill.ops.service.ImpactService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,11 +32,14 @@ public class AlarmController {
     private final AlarmService alarmService;
     private final AlarmProps alarmProps;
     private final AiService aiService;
+    private final ImpactService impactService;
 
-    public AlarmController(AlarmService alarmService, AlarmProps alarmProps, AiService aiService) {
+    public AlarmController(AlarmService alarmService, AlarmProps alarmProps, AiService aiService,
+                           ImpactService impactService) {
         this.alarmService = alarmService;
         this.alarmProps = alarmProps;
         this.aiService = aiService;
+        this.impactService = impactService;
     }
 
     /**
@@ -71,6 +76,13 @@ public class AlarmController {
     @RequirePerm(Perms.ALARM_CONFIRM)
     public Result<WoTicket> confirm(@PathVariable Long id) {
         return Result.ok(alarmService.confirm(id));
+    }
+
+    /** 影响范围估计：基于拓扑与业务通道台账，给出可能受影响的设备、链路和业务通道。 */
+    @GetMapping("/{id}/impact")
+    @RequirePerm(Perms.ALARM_VIEW)
+    public Result<ImpactVo> impact(@PathVariable Long id) {
+        return Result.ok(impactService.impact(id));
     }
 
     /** 根因建议：同一个时间窗内的告警 + 它们之间的连接关系交给模型，只出建议，采纳与否由人点。 */

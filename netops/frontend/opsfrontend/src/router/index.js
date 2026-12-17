@@ -14,6 +14,7 @@ const routes = [
       { path: 'monitor', name: 'monitor', component: () => import('@/views/MonitorView.vue'), meta: { title: '监测中心', perm: 'alarm:view' } },
       { path: 'topology', name: 'topology', component: () => import('@/views/TopologyView.vue'), meta: { title: '网络拓扑', perm: 'device:view' } },
       { path: 'inspections', name: 'inspections', component: () => import('@/views/InspectionView.vue'), meta: { title: '巡检计划', perm: 'alarm:view' } },
+      { path: 'knowledge', name: 'knowledge', component: () => import('@/views/KnowledgeView.vue'), meta: { title: '知识库', perm: 'dict:manage' } },
       { path: 'tickets', name: 'tickets', component: () => import('@/views/TicketsView.vue'), meta: { title: '工单管理', perm: 'ticket:view' } },
       { path: 'assets', name: 'assets', component: () => import('@/views/AssetsView.vue'), meta: { title: '站点与设备', perm: 'site:view' } },
       { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { title: '统计报表', perm: 'stat:view' } },

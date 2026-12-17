@@ -14,6 +14,8 @@ const emit = defineEmits(['ask-ai'])
 const open = defineModel('open', { type: Boolean, default: false })
 
 const data = ref(null)
+const impact = ref(null)
+const impactError = ref('')
 const loading = ref(false)
 const error = ref('')
 let seq = 0
@@ -52,18 +54,23 @@ async function fetchRca() {
   const mine = ++seq
   loading.value = true
   error.value = ''
+  impactError.value = ''
   data.value = null
-  try {
-    const res = await alarmApi.rca(a.id)
-    if (mine !== seq) return
-    data.value = res || {}
-  } catch (e) {
-    if (mine !== seq) return
-    error.value = e?.message || '根因分析失败'
-    toast.err(e)
-  } finally {
-    if (mine === seq) loading.value = false
+  impact.value = null
+  const [r, im] = await Promise.allSettled([alarmApi.rca(a.id), alarmApi.impact(a.id)])
+  if (mine !== seq) return
+  if (r.status === 'fulfilled') {
+    data.value = r.value || {}
+  } else {
+    error.value = r.reason?.message || '根因分析失败'
+    toast.err(r.reason)
   }
+  if (im.status === 'fulfilled') {
+    impact.value = im.value || null
+  } else {
+    impactError.value = im.reason?.message || '影响范围估计失败'
+  }
+  loading.value = false
 }
 
 watch([open, () => props.alarm?.id], ([v]) => {
@@ -134,6 +141,50 @@ watch([open, () => props.alarm?.id], ([v]) => {
         <p class="body-text">{{ data.suggestion || '—' }}</p>
       </section>
 
+      <section v-if="impact">
+        <div class="sec-head">
+          <span class="sec-title">影响范围估计</span>
+          <span class="ink3">一跳拓扑 · 台账联动</span>
+        </div>
+        <p class="body-text">{{ impact.summary }}</p>
+        <div class="imp-block">
+          <div class="imp-h">受影响设备 · {{ impact.devices?.length || 0 }}</div>
+          <div v-for="d in impact.devices || []" :key="d.deviceId" class="imp-row">
+            <span class="strong">{{ d.deviceCode }}</span>
+            <span class="ink3">{{ d.deviceName }} · {{ d.siteName }}</span>
+            <span class="spacer tag" :class="d.relation === '故障源设备' ? 'crit' : 'warn'">{{ d.relation }}</span>
+          </div>
+        </div>
+        <div class="imp-block">
+          <div class="imp-h">关联链路 · {{ impact.links?.length || 0 }}</div>
+          <div v-for="l in impact.links || []" :key="l.linkId" class="imp-row">
+            <span class="strong">{{ l.linkCode }}</span>
+            <span class="ink3">{{ l.aDeviceCode }} → {{ l.zDeviceCode }}</span>
+            <span class="spacer tag" :class="{ done: l.levelCode === 'EXCELLENT' || l.levelCode === 'GOOD', warn: l.levelCode === 'FAIR', crit: l.levelCode === 'POOR' }">
+              {{ l.levelLabel }}{{ l.score != null ? ' ' + l.score : '' }}
+            </span>
+          </div>
+          <div v-if="!(impact.links || []).length" class="ink3 imp-none">该设备暂无直连链路</div>
+        </div>
+        <div class="imp-block">
+          <div class="imp-h">受影响业务通道 · {{ impact.channels?.length || 0 }}</div>
+          <div v-for="c in impact.channels || []" :key="c.channelId" class="imp-row">
+            <span class="strong">{{ c.channelNo }}</span>
+            <span class="ink3">{{ c.channelName }}</span>
+            <span class="spacer tag" :class="c.importance === 'CRITICAL' ? 'crit' : (c.importance === 'MAJOR' ? 'warn' : '')">
+              {{ c.importance === 'CRITICAL' ? '关键' : (c.importance === 'MAJOR' ? '重要' : '一般') }} · {{ c.status === 'INTERRUPTED' ? '中断' : (c.status === 'DEGRADED' ? '劣化' : '正常') }}
+            </span>
+          </div>
+          <div v-if="!(impact.channels || []).length" class="ink3 imp-none">未关联到业务通道</div>
+        </div>
+      </section>
+      <section v-else-if="impactError">
+        <div class="sec-head">
+          <span class="sec-title">影响范围估计</span>
+        </div>
+        <p class="ink3" style="font-size: 12.5px">影响范围暂不可用：{{ impactError }}</p>
+      </section>
+
       <section>
         <div class="sec-head">
           <span class="sec-title">证据</span>
@@ -199,12 +250,18 @@ section > .sec-title { display: block; margin-bottom: 8px; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .conf-track.is-off { background: rgba(255, 255, 255, 0.04); }
-.block { padding: 12px 14px; }
+.block { padding: 12px 14px; flex: 0 0 auto; }
 .rc-no { margin-top: 2px; font-size: 16px; font-weight: 650; color: var(--ink); letter-spacing: 0.01em; }
 .rc-dev { margin-top: 3px; font-size: 12.5px; color: var(--ink3); }
 .body-text { font-size: 13.5px; line-height: 1.72; color: var(--ink2); white-space: pre-wrap; word-break: break-word; }
-.evi { padding: 10px 12px; }
+.evi { padding: 10px 12px; flex: 0 0 auto; }
 .evi-in { display: flex; align-items: flex-start; gap: 10px; }
 .evi-n { flex: 0 0 18px; font-size: 11px; line-height: 1.7; color: var(--blue-ink); letter-spacing: 0.04em; }
 .evi-t { font-size: 13px; line-height: 1.65; color: var(--ink2); word-break: break-word; }
+.imp-block { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--edge-soft); background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; gap: 7px; }
+.imp-h { font-size: 12px; font-weight: 600; color: var(--ink2); }
+.imp-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; min-width: 0; }
+.imp-row .ink3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-row .tag { white-space: nowrap; flex: 0 0 auto; }
+.imp-none { font-size: 12px; }
 </style>

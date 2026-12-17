@@ -1,23 +1,29 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { metricApi } from '@/api/endpoints'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { channelApi, metricApi } from '@/api/endpoints'
 import { toast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import PageHead from '@/components/PageHead.vue'
+import BaseModal from '@/components/BaseModal.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
+const auth = useAuthStore()
+const canEdit = computed(() => auth.hasPerm('device:edit'))
 const loading = ref(true)
 const topology = ref(null)
 const latest = ref([])
+const channels = ref([])
 const selectedId = ref(null)
 const updatedAt = ref('')
 
 async function load() {
   loading.value = true
   try {
-    const [t, l] = await Promise.all([metricApi.topology(), metricApi.latest(24)])
+    const [t, l, ch] = await Promise.all([metricApi.topology(), metricApi.latest(24), channelApi.list()])
     topology.value = t || { sites: [], devices: [], links: [] }
     latest.value = Array.isArray(l) ? l : []
+    channels.value = Array.isArray(ch) ? ch : []
     const nodes = topology.value.devices || []
     if (!nodes.some((n) => n.id === selectedId.value)) {
       selectedId.value = nodes[0]?.id ?? null
@@ -50,7 +56,8 @@ const stats = computed(() => {
   const scored = t.links.filter((l) => l.score != null)
   const avg = scored.length ? Math.round((scored.reduce((s, l) => s + l.score, 0) / scored.length) * 10) / 10 : null
   const alarmNodes = t.devices.filter((d) => d.status === 'ALARM').length
-  return { sites: t.sites.length, devices: t.devices.length, links: t.links.length, alarmNodes, avg }
+  const interrupted = channels.value.filter((c) => c.status === 'INTERRUPTED').length
+  return { sites: t.sites.length, devices: t.devices.length, links: t.links.length, alarmNodes, avg, channels: channels.value.length, interrupted }
 })
 
 const LEVEL_COLOR = {
@@ -155,6 +162,137 @@ function fmtNum(v, s = '') {
 function linkTag(code) {
   return { EXCELLENT: 'done', GOOD: 'done', FAIR: 'warn', POOR: 'crit' }[code] || ''
 }
+
+const CH_TYPES = [
+  { code: 'PROTECTION', label: '继电保护' },
+  { code: 'DISPATCH', label: '调度数据网' },
+  { code: 'SCADA', label: '配网自动化' },
+  { code: 'VIDEO', label: '视频监控' },
+  { code: 'VOICE', label: '语音业务' },
+  { code: 'OTHER', label: '其他' },
+]
+const IMPORTANCE = [
+  { code: 'CRITICAL', label: '关键' },
+  { code: 'MAJOR', label: '重要' },
+  { code: 'MINOR', label: '一般' },
+]
+const CH_STATUS = [
+  { code: 'NORMAL', label: '正常' },
+  { code: 'DEGRADED', label: '劣化' },
+  { code: 'INTERRUPTED', label: '中断' },
+]
+const labelOf = (list, code) => list.find((x) => x.code === code)?.label || code || '—'
+
+const chOpen = ref(false)
+const chEditingId = ref(null)
+const chSaving = ref(false)
+const chForm = reactive({
+  channelNo: '',
+  channelName: '',
+  channelType: 'PROTECTION',
+  aDeviceId: '',
+  zDeviceId: '',
+  bandwidth: '',
+  importance: 'MAJOR',
+  status: 'NORMAL',
+  ownerDept: '',
+  remark: '',
+})
+const chValid = computed(() =>
+  !!chForm.channelNo.trim() && !!chForm.channelName.trim() && !!chForm.channelType
+  && chForm.aDeviceId !== '' && chForm.zDeviceId !== '' && chForm.aDeviceId !== chForm.zDeviceId,
+)
+const chDelete = reactive({ open: false, row: null, busy: false })
+
+function openCreateChannel() {
+  chEditingId.value = null
+  const devices = topology.value?.devices || []
+  chForm.channelNo = ''
+  chForm.channelName = ''
+  chForm.channelType = 'PROTECTION'
+  chForm.aDeviceId = devices[0]?.id ?? ''
+  chForm.zDeviceId = devices[1]?.id ?? ''
+  chForm.bandwidth = ''
+  chForm.importance = 'MAJOR'
+  chForm.status = 'NORMAL'
+  chForm.ownerDept = ''
+  chForm.remark = ''
+  chOpen.value = true
+}
+
+function openEditChannel(c) {
+  chEditingId.value = c.id
+  chForm.channelNo = c.channelNo || ''
+  chForm.channelName = c.channelName || ''
+  chForm.channelType = c.channelType || 'OTHER'
+  chForm.aDeviceId = c.aDeviceId
+  chForm.zDeviceId = c.zDeviceId
+  chForm.bandwidth = c.bandwidth || ''
+  chForm.importance = c.importance || 'MAJOR'
+  chForm.status = c.status || 'NORMAL'
+  chForm.ownerDept = c.ownerDept || ''
+  chForm.remark = c.remark || ''
+  chOpen.value = true
+}
+
+async function saveChannel() {
+  if (!chValid.value || chSaving.value) return
+  chSaving.value = true
+  const body = {
+    channelNo: chForm.channelNo.trim(),
+    channelName: chForm.channelName.trim(),
+    channelType: chForm.channelType,
+    aDeviceId: chForm.aDeviceId,
+    zDeviceId: chForm.zDeviceId,
+    bandwidth: chForm.bandwidth.trim(),
+    importance: chForm.importance,
+    status: chForm.status,
+    ownerDept: chForm.ownerDept.trim(),
+    remark: chForm.remark.trim(),
+  }
+  try {
+    if (chEditingId.value) {
+      await channelApi.update(chEditingId.value, body)
+      toast.ok('业务通道已更新')
+    } else {
+      await channelApi.create(body)
+      toast.ok('业务通道已新增')
+    }
+    chOpen.value = false
+    await load()
+  } catch (e) {
+    toast.err(e)
+  } finally {
+    chSaving.value = false
+  }
+}
+
+function askDeleteChannel(c) {
+  chDelete.row = c
+  chDelete.open = true
+}
+
+async function doDeleteChannel() {
+  if (!chDelete.row || chDelete.busy) return
+  chDelete.busy = true
+  try {
+    await channelApi.remove(chDelete.row.id)
+    toast.ok('业务通道已删除')
+    chDelete.open = false
+    await load()
+  } catch (e) {
+    toast.err(e)
+  } finally {
+    chDelete.busy = false
+  }
+}
+
+function impTag(v) {
+  return v === 'CRITICAL' ? 'crit' : v === 'MAJOR' ? 'warn' : ''
+}
+function chStatusTag(v) {
+  return v === 'INTERRUPTED' ? 'crit' : v === 'DEGRADED' ? 'warn' : 'done'
+}
 </script>
 
 <template>
@@ -174,6 +312,7 @@ function linkTag(code) {
       <span class="lg lg--pill topo-pill"><b>{{ stats.sites }}</b> 个站点</span>
       <span class="lg lg--pill topo-pill"><b>{{ stats.devices }}</b> 台设备</span>
       <span class="lg lg--pill topo-pill"><b>{{ stats.links }}</b> 条连接</span>
+      <span class="lg lg--pill topo-pill" :class="{ hot: stats.interrupted > 0 }"><b>{{ stats.channels }}</b> 条业务通道{{ stats.interrupted > 0 ? `（${stats.interrupted} 条中断）` : '' }}</span>
       <span class="lg lg--pill topo-pill" :class="{ hot: stats.alarmNodes > 0 }"><b>{{ stats.alarmNodes }}</b> 台设备有未闭环告警</span>
       <span class="lg lg--pill topo-pill">平均链路质量 <b>{{ stats.avg != null ? stats.avg : '—' }}</b></span>
     </div>
@@ -315,6 +454,133 @@ function linkTag(code) {
         </div>
       </section>
     </div>
+
+    <section class="lg topo-card">
+      <div class="lg-in">
+        <div class="panel-head">
+          <div class="h2">业务通道台账</div>
+          <span class="ink3" style="font-size: 12px">共 {{ channels.length }} 条 · 告警影响范围估计会联动这些通道</span>
+          <span class="spacer" />
+          <button v-if="canEdit" class="btn btn--ghost btn--sm" type="button" @click="openCreateChannel">
+            <AppIcon name="plus" :size="14" />新增通道
+          </button>
+        </div>
+        <div class="topo-links">
+          <table class="tbl topo-ch-tbl">
+            <thead>
+              <tr>
+                <th>通道编号</th>
+                <th>通道名称</th>
+                <th>业务类型</th>
+                <th>A 端 → Z 端</th>
+                <th>带宽</th>
+                <th>重要级别</th>
+                <th>状态</th>
+                <th>承载部门</th>
+                <th v-if="canEdit">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in channels" :key="c.id">
+                <td class="strong">{{ c.channelNo }}</td>
+                <td>
+                  <div class="strong">{{ c.channelName }}</div>
+                  <div v-if="c.remark" class="ink3" style="font-size: 11px">{{ c.remark }}</div>
+                </td>
+                <td><span class="tag">{{ labelOf(CH_TYPES, c.channelType) }}</span></td>
+                <td>{{ c.aDeviceCode }} → {{ c.zDeviceCode }}</td>
+                <td>{{ c.bandwidth || '—' }}</td>
+                <td><span class="tag" :class="impTag(c.importance)">{{ labelOf(IMPORTANCE, c.importance) }}</span></td>
+                <td><span class="tag" :class="chStatusTag(c.status)">{{ labelOf(CH_STATUS, c.status) }}</span></td>
+                <td>{{ c.ownerDept || '—' }}</td>
+                <td v-if="canEdit">
+                  <div class="acts">
+                    <button class="btn btn--ghost btn--sm" type="button" @click="openEditChannel(c)">编辑</button>
+                    <button class="btn btn--ghost btn--sm danger" type="button" @click="askDeleteChannel(c)">删除</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <EmptyState v-if="!loading && !channels.length" text="还没有业务通道，点击右上角新增" icon="topology" />
+        </div>
+      </div>
+    </section>
+
+    <BaseModal v-model:open="chOpen" :title="chEditingId ? '编辑业务通道' : '新增业务通道'">
+      <div class="form-grid">
+        <div class="form-item">
+          <label for="ch-no">通道编号 <span class="req">*</span></label>
+          <input id="ch-no" v-model="chForm.channelNo" class="field" maxlength="32" placeholder="如 CH-006" />
+        </div>
+        <div class="form-item">
+          <label for="ch-type">业务类型 <span class="req">*</span></label>
+          <select id="ch-type" v-model="chForm.channelType" class="field">
+            <option v-for="t in CH_TYPES" :key="t.code" :value="t.code">{{ t.label }}</option>
+          </select>
+        </div>
+        <div class="form-item full">
+          <label for="ch-name">通道名称 <span class="req">*</span></label>
+          <input id="ch-name" v-model="chForm.channelName" class="field" maxlength="100" placeholder="如 龙泉—双流备用保护通道" />
+        </div>
+        <div class="form-item">
+          <label for="ch-a">A 端设备 <span class="req">*</span></label>
+          <select id="ch-a" v-model="chForm.aDeviceId" class="field">
+            <option v-for="d in topology?.devices || []" :key="d.id" :value="d.id">{{ d.deviceCode }} · {{ d.deviceName }}</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label for="ch-z">Z 端设备 <span class="req">*</span></label>
+          <select id="ch-z" v-model="chForm.zDeviceId" class="field">
+            <option v-for="d in topology?.devices || []" :key="d.id" :value="d.id">{{ d.deviceCode }} · {{ d.deviceName }}</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label for="ch-bw">带宽</label>
+          <input id="ch-bw" v-model="chForm.bandwidth" class="field" maxlength="32" placeholder="如 2.5G / 155M" />
+        </div>
+        <div class="form-item">
+          <label for="ch-imp">重要级别</label>
+          <select id="ch-imp" v-model="chForm.importance" class="field">
+            <option v-for="i in IMPORTANCE" :key="i.code" :value="i.code">{{ i.label }}</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label for="ch-st">运行状态</label>
+          <select id="ch-st" v-model="chForm.status" class="field">
+            <option v-for="s in CH_STATUS" :key="s.code" :value="s.code">{{ s.label }}</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label for="ch-dept">承载部门</label>
+          <input id="ch-dept" v-model="chForm.ownerDept" class="field" maxlength="64" placeholder="如 检修一班" />
+        </div>
+        <div class="form-item full">
+          <label for="ch-remark">备注</label>
+          <textarea id="ch-remark" v-model="chForm.remark" class="field" maxlength="255" placeholder="选填，如业务影响说明" />
+        </div>
+        <div v-if="chForm.aDeviceId !== '' && chForm.aDeviceId === chForm.zDeviceId" class="form-item full">
+          <span class="tag crit">A/Z 两端不能是同一台设备</span>
+        </div>
+      </div>
+      <template #foot>
+        <button class="btn" type="button" @click="chOpen = false">取消</button>
+        <button class="btn btn--primary" type="button" :disabled="!chValid || chSaving" @click="saveChannel">
+          {{ chSaving ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </BaseModal>
+
+    <BaseModal v-model:open="chDelete.open" title="删除业务通道">
+      <p class="sub">确认删除业务通道「<span class="strong">{{ chDelete.row?.channelNo }} · {{ chDelete.row?.channelName }}</span>」？</p>
+      <p class="ink3" style="margin-top: 8px">删除后该通道不再参与告警影响范围估计，本页无法撤销。</p>
+      <template #foot>
+        <button class="btn" type="button" @click="chDelete.open = false">取消</button>
+        <button class="btn btn--danger" type="button" :disabled="chDelete.busy" @click="doDeleteChannel">
+          {{ chDelete.busy ? '删除中…' : '删除' }}
+        </button>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -366,6 +632,8 @@ function linkTag(code) {
 .st-dot.st-critical { background: var(--crit) }
 .topo-links { padding: 0 14px 14px; overflow-x: auto }
 .topo-links .empty { padding: 28px 10px }
+.topo-ch-tbl { min-width: 900px; white-space: nowrap }
+.topo-ch-tbl .acts { display: flex; gap: 6px; flex-wrap: nowrap }
 @media (max-width: 1000px) {
   .topo-bottom { grid-template-columns: 1fr }
 }

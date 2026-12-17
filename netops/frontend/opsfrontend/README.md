@@ -46,10 +46,11 @@ npm run preview   # 本地预览产物
 | --- | --- | --- | --- | --- |
 | `/login` | 登录 | `views/LoginView.vue` | 演示岗位下拉选账号、图形验证码（点击换图）、值班员自助注册弹窗 | — |
 | `/dashboard` | 工作台 | `views/DashboardView.vue` | 横向滚动 KPI、大号分类统计卡、6 个快捷入口、最近告警与待办工单 | 登录 |
-| `/alarms` | 告警监控 | `views/AlarmsView.vue` + `views/alarms/RcaDrawer.vue` | 级别/状态/设备/编号筛选、行内建单、根因抽屉、问 AI | `alarm:view` |
+| `/alarms` | 告警监控 | `views/AlarmsView.vue` + `views/alarms/RcaDrawer.vue` | 级别/状态/设备/编号筛选、行内建单、根因抽屉（根因建议 + 影响范围估计）、问 AI | `alarm:view` |
 | `/monitor` | 监测中心 | `views/MonitorView.vue` | 6/24/72h KPI、指标时序 SVG 折线图（含告警/紧急阈值线）、阈值规则、设备最新指标、链路质量表、巡检摘要弹窗 | `alarm:view` |
-| `/topology` | 网络拓扑 | `views/TopologyView.vue` | 按站点分列 SVG 拓扑、设备状态与未闭环告警角标、链路质量着色、设备详情与关联链路 | `device:view` |
-| `/inspections` | 巡检计划 | `views/InspectionView.vue` | 计划列表、新增/编辑/删除（`alarm:confirm`）、周期与逾期提示；窄屏表格横向滚动 | `alarm:view` |
+| `/topology` | 网络拓扑 | `views/TopologyView.vue` | 按站点分列 SVG 拓扑、设备状态与未闭环告警角标、链路质量着色、设备详情与关联链路；业务通道台账增删改查（`device:edit`） | `device:view` |
+| `/inspections` | 巡检计划 | `views/InspectionView.vue` | 计划列表、新增/编辑/删除、「执行」登记（执行人/正常或异常/摘要/异常描述）与执行记录表、最近巡检列、周期与逾期提示；窄屏表格横向滚动 | `alarm:view`（执行/写需 `alarm:confirm`） |
+| `/knowledge` | 知识库 | `views/KnowledgeView.vue` | 语料文档列表与条款数、Markdown 编辑、新建模板、保存热重载、删除确认、未保存提醒 | `dict:manage` |
 | `/tickets` | 工单管理 | `views/TicketsView.vue` | 状态/关键字筛选、详情抽屉、派单/提交/验收/驳回（按后端 `actions` 渲染） | `ticket:view` |
 | `/assets` | 站点与设备 | `views/AssetsView.vue` | 站点 CRUD、设备 CRUD、xlsx 模板与批量导入 | `site:view` |
 | `/reports` | 统计报表 | `views/ReportsView.vue` + `views/reports/TrendChart.vue` | 7/14/30 天趋势（手写 SVG）、故障原因占比、班组对比、导出 xlsx | `stat:view` |
@@ -62,7 +63,7 @@ npm run preview   # 本地预览产物
 
 | 账号 | 角色 | 姓名 | 能看到的菜单 |
 | --- | --- | --- | --- |
-| `admin` | 系统管理员 | 系统管理员 | 全部 10 项（含监测中心、网络拓扑、巡检计划、操作日志、系统管理） |
+| `admin` | 系统管理员 | 系统管理员 | 全部 11 项（含监测中心、网络拓扑、巡检计划、知识库、操作日志、系统管理） |
 | `duty` | 值班员 | 王值班 | 工作台 / 告警监控 / 工单管理 / 站点与设备 |
 | `leader` | 班组长 | 李班组 | 工作台 / 告警监控 / 工单管理 / 站点与设备 / 统计报表 |
 | `engineer` | 检修员 | 张检修 | 工作台 / 告警监控 / 工单管理 / 站点与设备 |
@@ -77,13 +78,13 @@ npm run preview   # 本地预览产物
 ```
 src/
   api/http.js         fetch 封装：注入 Bearer、拆 Result{code,msg,data}、401 统一登出
-  api/endpoints.js    按后端控制器分组：authApi/alarmApi/ticketApi/siteApi/deviceApi/statsApi/metaApi/logApi/aiApi/metricApi/inspectionApi/userApi/teamApi/dictApi
+  api/endpoints.js    按后端控制器分组：authApi/alarmApi/ticketApi/siteApi/deviceApi/statsApi/metaApi/logApi/aiApi/metricApi/inspectionApi/channelApi/kbApi/userApi/teamApi/dictApi
   stores/auth.js      token、用户、perms、hasPerm
   router/index.js     路由 + 守卫（requiresAuth / meta.perm）
   layouts/AppShell.vue  玻璃侧栏 + 顶栏 + 内容区 + AI 抽屉
   components/         AppIcon / KpiCard / ExpandableStatsChart / LevelTag / StatusTag / PagerBar / BaseModal / BaseDrawer / PageHead / EmptyState / ToastHost / AiDrawer
   composables/        usePager / useDict / useToast / useDirectory / useAiDrawer
-  views/              LoginView / DashboardView / AlarmsView / MonitorView / TopologyView / InspectionView / TicketsView / AssetsView / ReportsView / LogsView / SystemView
+  views/              LoginView / DashboardView / AlarmsView / MonitorView / TopologyView / InspectionView / KnowledgeView / TicketsView / AssetsView / ReportsView / LogsView / SystemView
   styles/             tokens.css（设计令牌 + 玻璃组件类）、app.css（弹层/抽屉/表单等应用级样式）
 ```
 
@@ -107,6 +108,7 @@ src/
 8. AI 相关接口（`/api/ai/ask`、`/api/ai/feedback`、`/api/ai/inspection-summary`、`/api/alarms/{id}/rca`）在 AI 服务（8081）未启动时返回 `mode: "offline"`、`degraded: true`（问答/根因 `confidence: null`，摘要为数据摘录），前端按降级态展示（顶部「离线降级」/「降级：数据摘录」标签），不把降级包装成结论。问答返回新增 `confidence`；`mode=guard` 时抽屉展示「安全拦截 + 置信 低 · 0%」且不调用模型；每条回答可「采纳/存疑」调用审核反馈；监测中心「巡检摘要」按钮打开摘要弹窗。
 9. 导出接口同时给 `filename="ascii"` 与 `filename*=UTF-8''中文名`，浏览器选后者；前端 `src/api/http.js` 优先解析 `filename*`，否则中文文件名会退化成 `_____20261207.xlsx`。
 10. 告警没有后台补录界面，统一走北向接入口 `POST /api/alarms/ingest`（`X-Alarm-Token`）；批量演示数据用 `netops/scripts/simulate-alarms.ps1`。指标采集走 `POST /api/metrics/ingest`，演示数据用 `netops/scripts/simulate-metrics.ps1`；监测/拓扑/巡检页面读取 `metricApi`、`inspectionApi`。
+11. 业务通道接口 `/api/channels`（读 `device:view`、写 `device:edit`）由拓扑页维护；告警影响范围 `GET /api/alarms/{id}/impact` 在 RCA 抽屉内与根因并行请求（失败不阻塞根因展示）；巡检执行 `POST /api/inspections/{id}/execute` 与执行记录 `GET /api/inspections/records`（需 `alarm:confirm` / `alarm:view`）；知识库管理接口 `/api/kb/documents*` 需 `dict:manage`（仅管理员），非管理员不显示「知识库」菜单。
 
 ## 系统管理页（`/system`）
 

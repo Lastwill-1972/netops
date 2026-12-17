@@ -70,3 +70,19 @@ class InspectionSummaryRequest(BaseModel):
 class InspectionSummaryResponse(BaseModel):
     summary: str
     mode: str
+
+
+class KbDocSummary(BaseModel):
+    name: str
+    title: str
+    clauses: int
+    size: int
+    updated_at: str
+
+
+class KbDocDetail(KbDocSummary):
+    content: str
+
+
+class KbDocSaveRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=20000)

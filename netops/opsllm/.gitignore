@@ -4,3 +4,6 @@
 __pycache__/
 *.pyc
 .idea/
+
+# 知识库删除时移入的运行期备份目录
+data/_trash/

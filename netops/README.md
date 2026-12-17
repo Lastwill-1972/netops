@@ -30,7 +30,7 @@ cd D:\Paper\netops\frontend\opsfrontend;  npm run dev
 
 | 账号 | 姓名 | 能看到的菜单 |
 |---|---|---|
-| admin | 系统管理员 | 全部 10 个菜单（含监测中心、网络拓扑、巡检计划、系统管理、统计报表、操作日志） |
+| admin | 系统管理员 | 全部 11 个业务菜单（含监测中心、网络拓扑、巡检计划、知识库、系统管理、统计报表、操作日志） |
 | duty | 王值班 | 工作台 / 告警监控 / 工单管理 / 站点与设备 |
 | leader | 李班组 | 同上 + 可派单 |
 | engineer | 张检修 | 同上 + 可提交处理结果 |
@@ -66,18 +66,23 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\run-fault-tests
 # 问答评估：14 题（RAG 10、chat 2、guard 1、privacy 1）+ 无 RAG 基线，结果写 eval-result.json
 cd D:\Paper\netops\opsllm
 .\.venv\Scripts\python.exe ..\scripts\evaluate-qa.py --out ..\scripts\eval-result.json
+
+# 接口性能基准：自动登录 admin，采样核心接口，结果写 bench-result.json
+.\.venv\Scripts\python.exe ..\scripts\bench-api.py --out ..\scripts\bench-result.json
 ```
 
 - 指标仿真后可在前端「监测中心」「网络拓扑」查看 KPI、时序图、阈值规则、设备最新指标与链路质量；阈值越限复用告警 5 分钟去重与紧急自动建单。
 - 重跑故障测试前清理 Redis `netops:alarm:dedupe:*` 或等 5 分钟窗口过期；问答评估脚本会自动清 `netops:llm:*` 缓存。
-- 当前实测基线：故障测试 9/9 通过；RAG 来源命中 10/10、引用合法 10/10、关键词覆盖 0.9667 vs 无 RAG 0.3834、RAG 平均时延 1059.2ms；详见 `docs1\06-故障测试与模型评估报告.md`。
+- 当前实测基线：故障测试 9/9 通过；RAG 来源命中 10/10、引用合法 10/10、关键词覆盖 0.9667 vs 无 RAG 0.3834、RAG 平均时延 1059.2ms；核心查询接口均值约 15~36ms（P95 < 51ms），巡检摘要（大模型）约 1.5s；详见 `docs1\06-故障测试与模型评估报告.md` 与 `scripts\bench-result.json`。
+- 业务通道台账在「网络拓扑」页下方维护（`/api/channels`）；巡检执行记录在「巡检计划」页（`POST /api/inspections/{id}/execute`、`GET /api/inspections/records`）；知识库在线维护在「知识库」页（`/knowledge`，管理员）或 `/api/kb/documents`，保存/删除自动热重载并清缓存。
 
 ## 排错
 
 - **端口被占**：`start.ps1 -Restart`，或 `netstat -ano | findstr :5173` 找到 PID 后 `taskkill /PID <pid> /F`。
 - **后端 90 秒没起来**：看 `.run\logs\backend.err.log`；最常见是 3306 没起，或者 jar 被换成没打补丁的版本。
 - **前端起来了但接口 403**：后端 CORS 只放行 `localhost:5173` 与 `127.0.0.1:5173`，别用别的端口直连 8080；vite 的代理已经去掉 Origin 头。
-- **页面能开但没数据**：确认 8081 的 `/health` 里 `llm`、`chat`、`cache` 字段（`clauses` 应为 36、`safety` 含 `mask`/`injection_guard`）；`llm=false` 是没读到 `.env` 里的 key，服务本身是好的。
+- **页面能开但没数据**：确认 8081 的 `/health` 里 `llm`、`chat`、`cache` 字段（`clauses` 应为 36、`docs` 应为 8、`kb_manage` 为 true、`safety` 含 `mask`/`injection_guard`）；`llm=false` 是没读到 `.env` 里的 key，服务本身是好的。
+- **知识库保存 400 / 删除后文件仍在**：文件名需符合白名单且正文含至少一条「第X条」；删除为移入 `opsllm\data\_trash` 的软备份行为，属正常。
 - **监测中心没有曲线**：运行 `scripts\simulate-metrics.ps1`，并确认采样时间落在页面所选 6/24/72 小时窗口内。
 - **巡检摘要降级 / 问答被拦截**：模型超时或不可用时摘要返回数据摘录（`degraded=true`）；输入含“忽略指令/索要系统提示词”等注入语句会被 `mode=guard` 拒绝并显示“安全拦截”。
 - 本机 `Get-NetTCPConnection` 在受限终端里会「拒绝访问」，脚本用 `netstat -ano` 代替；vite 只监听 `::1`，所以端口探测同时试 `127.0.0.1` 和 `::1`。

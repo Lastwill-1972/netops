@@ -335,3 +335,54 @@ FROM cm_site WHERE site_code = 'SD-002' AND deleted = 0 LIMIT 1;
 INSERT IGNORE INTO inspection_plan (plan_no, plan_name, site_id, cycle_type, next_run_date, owner_name, status, remark)
 SELECT 'IP-003','中心通信机房月度巡检', id, 'MONTHLY', DATE_ADD(CURDATE(), INTERVAL 12 DAY), '电源班', 'ENABLED', '检查通信电源、蓄电池组与环境温湿度'
 FROM cm_site WHERE site_code = 'RM-001' AND deleted = 0 LIMIT 1;
+
+-- ============ 业务通道台账与巡检执行记录（2026-12-17 续作新增） ============
+CREATE TABLE IF NOT EXISTS biz_channel (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  channel_no VARCHAR(32) NOT NULL COMMENT '通道编号',
+  channel_name VARCHAR(100) NOT NULL,
+  channel_type VARCHAR(32) NOT NULL COMMENT '业务类型：PROTECTION/DISPATCH/SCADA/VIDEO/VOICE 等',
+  a_device_id BIGINT NOT NULL COMMENT 'A 端设备',
+  z_device_id BIGINT NOT NULL COMMENT 'Z 端设备',
+  bandwidth VARCHAR(32) NULL,
+  importance VARCHAR(16) NOT NULL DEFAULT 'MAJOR' COMMENT 'CRITICAL/MAJOR/MINOR',
+  status VARCHAR(16) NOT NULL DEFAULT 'NORMAL' COMMENT 'NORMAL/DEGRADED/INTERRUPTED',
+  owner_dept VARCHAR(64) NULL,
+  remark VARCHAR(255) NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_channel_no (channel_no),
+  KEY idx_channel_a_device (a_device_id),
+  KEY idx_channel_z_device (z_device_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务通道台账';
+
+INSERT IGNORE INTO biz_channel (channel_no, channel_name, channel_type, a_device_id, z_device_id, bandwidth, importance, status, owner_dept, remark)
+SELECT 'CH-001','龙泉—双流主用继电保护通道','PROTECTION', a.id, z.id, '2.5G', 'CRITICAL', 'NORMAL', '检修一班', '承载线路纵联差动保护业务，中断影响主保护'
+FROM cm_device a JOIN cm_device z ON a.device_code='SDH-001' AND z.device_code='SDH-002' WHERE a.deleted=0 AND z.deleted=0 LIMIT 1;
+INSERT IGNORE INTO biz_channel (channel_no, channel_name, channel_type, a_device_id, z_device_id, bandwidth, importance, status, owner_dept, remark)
+SELECT 'CH-002','双流站调度数据网通道','DISPATCH', a.id, z.id, '1G', 'CRITICAL', 'DEGRADED', '自动化班', '调度实时业务，链路质量差时需优先处置'
+FROM cm_device a JOIN cm_device z ON a.device_code='SDH-002' AND z.device_code='RT-001' WHERE a.deleted=0 AND z.deleted=0 LIMIT 1;
+INSERT IGNORE INTO biz_channel (channel_no, channel_name, channel_type, a_device_id, z_device_id, bandwidth, importance, status, owner_dept, remark)
+SELECT 'CH-003','龙泉站视频监控汇聚通道','VIDEO', a.id, z.id, '1G', 'MINOR', 'NORMAL', '通信班', '站内视频监控汇聚上送'
+FROM cm_device a JOIN cm_device z ON a.device_code='SW-001' AND z.device_code='OLT-001' WHERE a.deleted=0 AND z.deleted=0 LIMIT 1;
+INSERT IGNORE INTO biz_channel (channel_no, channel_name, channel_type, a_device_id, z_device_id, bandwidth, importance, status, owner_dept, remark)
+SELECT 'CH-004','双流站配网自动化通道','SCADA', a.id, z.id, '155M', 'MAJOR', 'NORMAL', '配网班', '配网自动化终端数据回传'
+FROM cm_device a JOIN cm_device z ON a.device_code='RT-001' AND z.device_code='SDH-002' WHERE a.deleted=0 AND z.deleted=0 LIMIT 1;
+INSERT IGNORE INTO biz_channel (channel_no, channel_name, channel_type, a_device_id, z_device_id, bandwidth, importance, status, owner_dept, remark)
+SELECT 'CH-005','中心机房语音软交换通道','VOICE', a.id, z.id, '100M', 'MINOR', 'NORMAL', '通信班', '调度电话与行政语音接入'
+FROM cm_device a JOIN cm_device z ON a.device_code='SW-001' AND z.device_code='OLT-001' WHERE a.deleted=0 AND z.deleted=0 LIMIT 1;
+
+CREATE TABLE IF NOT EXISTS inspection_record (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  plan_id BIGINT NOT NULL,
+  plan_no VARCHAR(32) NULL,
+  plan_name VARCHAR(100) NULL,
+  executor_name VARCHAR(32) NOT NULL,
+  result VARCHAR(16) NOT NULL DEFAULT 'NORMAL' COMMENT 'NORMAL/ABNORMAL',
+  summary VARCHAR(500) NOT NULL,
+  issue_desc VARCHAR(500) NULL,
+  execute_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_inspection_record_plan (plan_id, execute_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='巡检执行记录';

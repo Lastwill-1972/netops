@@ -26,6 +26,7 @@ const paths = {
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',
   monitor: 'M3 12h4l2-5 4 10 2-5h6',
   topology: 'M4 4h6v5H4zM14 15h6v5h-6zM4 15h6v5H4zM7 9v6M10 6.5h4v11h-2',
+  book: 'M5 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM7 16h10M9 8h5M9 11h5',
 }
 </script>
 

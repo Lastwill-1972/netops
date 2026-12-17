@@ -35,6 +35,15 @@ class QaService:
     def clause_count(self) -> int:
         return len(self.documents)
 
+    def reload(self) -> int:
+        """知识库后台改完文件后热重载：重建检索器并清掉问答缓存。"""
+        self.documents = corpus.load(settings.data_dir)
+        self.retriever = ClauseRetriever(
+            documents=self.documents, k=settings.top_k, min_score=settings.min_score
+        )
+        cache.clear_prefix("netops:llm:*")
+        return len(self.documents)
+
     def _search(self, question: str, top_k: Optional[int]) -> List[Document]:
         if top_k and top_k > 0:
             retriever = ClauseRetriever(

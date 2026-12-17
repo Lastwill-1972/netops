@@ -3,7 +3,8 @@
 > 写给下一位接手的人（Codex / Gemini / 任何人）。本文件只讲**怎么接手**，不讲功能细节；
 > 功能与运行说明在 `README.md`、设计取舍在根 `README.md` 的「几个设计上的选择」。
 > 初版生成于 2026-12-08，对应提交 `84074a5`（分支 `main`）；**2026-12-16 收尾更新**：原 §6 的 TODO 已全部处理；
-> **2026-12-17 续作更新**：监测中心、网络拓扑、巡检计划与摘要、AI 安全层/置信度/人工审核、故障与问答评估已完成，详情见 §4.1。历史内容保留在原处，过时处已就地标注或由新章节覆盖。
+> **2026-12-17 续作更新**：监测中心、网络拓扑、巡检计划与摘要、AI 安全层/置信度/人工审核、故障与问答评估已完成，详情见 §4.1。
+> **2026-12-17 第二轮续作（当前最新）**：补齐业务通道台账、故障影响范围估计、巡检执行记录、知识库后台管理与接口性能基准，共 15 张表、登录 + 11 个业务页面，详情见 §4.1.1。历史内容保留在原处，过时处已就地标注或由新章节覆盖。
 
 ---
 
@@ -11,16 +12,16 @@
 
 三层服务（Vue3 前端 / Spring Boot 后端 / LangChain 智能服务）**全部打通并联调通过**，一键脚本能冷启动。
 2026-12-16 收尾后：**系统管理（用户 / 班组 / 字典）已补齐、库里是逼真的模拟网管告警、联调探针账号已清空、换说法提问能召回规程**。
-2026-12-17 续作后：**已补齐监测中心（指标时序/阈值预警/链路质量）、网络拓扑、巡检计划与巡检报告摘要、AI 安全层（脱敏/注入拦截/置信度/人工审核），并完成故障测试 9/9 与问答评估（RAG vs 无 RAG），项目已对照任务书补齐主要功能缺口**。仍可选的增强：向量检索、板卡/端口/光缆 OTDR、Docker 部署、论文材料流程（见 §6.3）。
+2026-12-17 续作后：**已补齐监测中心（指标时序/阈值预警/链路质量）、网络拓扑、巡检计划与巡检报告摘要、AI 安全层（脱敏/注入拦截/置信度/人工审核），并完成故障测试 9/9 与问答评估（RAG vs 无 RAG），项目已对照任务书补齐主要功能缺口**。同日第二轮续作再补：**业务通道台账与拓扑页维护、告警影响范围估计、巡检执行记录、知识库后台在线管理（热重载）、接口性能基准（核心接口均值 15~36ms）**。仍可选的增强：向量检索、板卡/端口/光缆 OTDR、Docker 部署、论文材料流程（见 §6.3）。
 
 ```
 仓库根  D:\Paper\            ← git 仓库，remote: https://github.com/Lastwill-1972/netops
 工程    D:\Paper\netops\
-  frontend\opsfrontend\     Vue3 + Vite，5173（登录 + 10 个业务页面，SVG 图表，无 Element/ECharts）
+  frontend\opsfrontend\     Vue3 + Vite，5173（登录 + 11 个业务页面，SVG 图表，无 Element/ECharts）
   backend\ops\             Spring Boot 4，8080（产物 target\ops-0.0.1-SNAPSHOT.jar）
-  opsllm\                  FastAPI + LangChain/LangGraph，8081（36 条语料 + 安全层 + 巡检摘要）
-  scripts\                 simulate-alarms.ps1、simulate-metrics.ps1、run-fault-tests.ps1、evaluate-qa.py 及结果
-  sql\schema.sql           建表 + 种子数据（13 张表）
+  opsllm\                  FastAPI + LangChain/LangGraph，8081（36 条语料 + 安全层 + 巡检摘要 + 知识库管理）
+  scripts\                 simulate-alarms.ps1、simulate-metrics.ps1、run-fault-tests.ps1、evaluate-qa.py、bench-api.py 及结果
+  sql\schema.sql           建表 + 种子数据（15 张表）
   start.ps1 / stop.ps1     一键启停
 ```
 
@@ -29,7 +30,7 @@
 1. 读根 `README.md`（架构图、页面功能表、五个账号、设计取舍、已知限制）与 `docs1\05-开发进度与启动手册.md`（当前进度与验收）。
 2. 读 `netops\README.md`（启动/停止、端口、脚本、常见故障）。
 3. 跑 `.\netops\start.ps1`，等它把 MySQL → Redis → 后端 8080 → opsllm 8081 → 前端 5173 全部拉起来。
-   健康检查：`GET /api/ping`、`GET :8081/health`（应含 `"llm":true`、`"chat":true`、`"cache":true`、`"clauses":36`、`"safety":["mask","injection_guard"]`、`"confidence":true`）、打开 <http://localhost:5173>。
+   健康检查：`GET /api/ping`、`GET :8081/health`（应含 `"llm":true`、`"chat":true`、`"cache":true`、`"docs":8`、`"clauses":36`、`"kb_manage":true`、`"safety":["mask","injection_guard"]`、`"confidence":true`）、打开 <http://localhost:5173>。
 4. 用 `admin / 123456` 登录（验证码是图片，必须人工看或读 Redis，见 §5）。
 
 ## 3. 这台机器的坑（不知道会浪费半天）
@@ -47,7 +48,17 @@
 
 ## 4. 已经做完的（不用重做）
 
-### 4.1 2026-12-17 续作补齐（当前最新）
+### 4.1.1 2026-12-17 第二轮续作补齐（当前最新）
+
+- **业务通道台账**：`biz_channel` 表 + 5 条种子（CH-001..CH-005）；后端 `BizChannel`/`ChannelService`/`ChannelController` 提供 `GET/POST/PUT/DELETE /api/channels`（读 `device:view`，写 `device:edit`，审计模块 `channel`）；校验 A/Z 设备存在且不同、重要级别 `CRITICAL/MAJOR/MINOR`、状态 `NORMAL/DEGRADED/INTERRUPTED`、编号唯一。前端 `TopologyView.vue` 下方新增业务通道台账表格与新增/编辑/删除弹窗，KPI 增“5 条业务通道（中断 x 条）”。
+- **告警影响范围估计**：`ImpactService` + `GET /api/alarms/{id}/impact`（`alarm:view`），以告警设备为源点按一跳拓扑返回受影响设备、直连/波及链路（带链路质量）、受影响业务通道；实测 SDH-001 告警影响 2 台设备/2 条链路/3 条通道，PWR-001 为 1/0/0。前端 `RcaDrawer.vue` 与根因并行请求（`Promise.allSettled`，影响范围失败不阻塞根因），并修复 BaseDrawer 内根因定位块被 flex 压缩的问题（`.block/.evi` 加 `flex:0 0 auto`）。
+- **巡检执行记录**：新增 `inspection_record` 表；`GET /api/inspections/records?planId=`（`alarm:view`）与 `POST /api/inspections/{id}/execute`（`alarm:confirm`）登记执行人/结果 `NORMAL|ABNORMAL`/摘要/异常描述（异常时必填）并按 `DAILY/WEEKLY/MONTHLY` 顺延 `nextRunDate`，计划 DTO 增加 `lastExecuteTime/lastResult`。前端 `InspectionView.vue` 增加“最近巡检”列、执行弹窗与下方执行记录表；实测 IP-001 执行后 `nextRunDate` 变为 2026-12-24、记录 1 条。
+- **知识库后台管理**：opsllm 新增 `app/kb.py` 与 `GET/PUT/DELETE /kb/documents*`（文件名白名单、至少一条“第X条”条款、保存后 `qa_service.reload()` 热重载并清 `netops:llm:*` 缓存、删除移入 `data/_trash/<时间戳>-<name>`），`/health` 增 `docs`/`kb_manage` 并升至 2.1.0；后端 `KbClient`/`KbService`/`KbController` 代理 `/api/kb/documents*`（需 `dict:manage`，审计模块 `kb`）；前端新增 `KnowledgeView.vue`（`/knowledge`，管理员菜单），支持编辑、新建、保存热重载、删除二次确认、未保存提醒。注意：Windows 下 `data/regulations` 目录 ACL 可能使 Python `unlink` 静默失败，故删除采用移入 `_trash` 备份；`data/_trash` 为运行期目录不提交。
+- **接口性能基准**：新增 `scripts/bench-api.py`（自动验证码登录 admin，采样核心接口）并产出 `scripts/bench-result.json`：告警分页 avg 28.3/P95 35.8ms，监测概览 35.5/50.6ms，拓扑 27.9/35.1ms，业务通道 15.6/28.5ms，巡检计划 15.2/30.8ms，影响范围 29.0/39.6ms，知识库列表 23.1/32.1ms，巡检摘要 avg 1497.1ms。
+- **文档同步**：`docs1/01~08`、根 `README.md`、`netops/README.md`、`opsllm/README.md`、`frontend/opsfrontend/README.md` 均已更新到“15 表 + 登录/11 业务页 + 上述新能力”的状态。
+- **遗留清理**：测试产生的回收文件 `opsllm/data/_trash/*` 不纳入提交；本轮改动提交到 `main` 并推送 GitHub。
+
+### 4.1 2026-12-17 续作补齐（上一轮，仍有效）
 
 - **监测中心（`/monitor`，`alarm:view`）**：新增 `mon_metric` 时序表（实测 3234 条 24h 采样、6 设备均有指标）与 `mon_metric_rule` 7 条阈值规则；后端 `MetricController`（`/api/metrics/ingest|overview|latest|series|rules|link-quality`）与 `TopologyController`（`/api/topology`）；`simulate-metrics.ps1` 生成 24h 仿真数据并触发性能越限告警（PWR-001/OLT-001/SDH-001/SW-001/RT-001，复用 5 分钟去重与紧急自动建单）；链路质量 L-001=94 优、L-002=16 差、L-003=63 中；前端 `MonitorView.vue` 含 KPI、SVG 指标时序与阈值线、阈值规则表、设备最新指标卡、链路质量表及「巡检摘要」弹窗。
 - **网络拓扑（`/topology`，`device:view`）**：`TopologyView.vue` 按站点分列展示设备节点、运行状态、未闭环告警角标、链路质量着色与标签、设备详情与最新指标/关联链路。
@@ -64,7 +75,7 @@
 
 ### 4.2 2026-12-16 及之前（历史记录，仍有效）
 
-- **前端页面**（2026-12-16 时为八页）：登录 / 工作台 / 告警 / 工单 / 站点设备 / 统计报表 / 操作日志 / 系统管理（`/system`，仅 `user:manage` 可见）+ AI 抽屉与根因抽屉；2026-12-17 新增监测中心、网络拓扑、巡检计划后共登录 + 10 个业务页面。
+- **前端页面**（2026-12-16 时为八页）：登录 / 工作台 / 告警 / 工单 / 站点设备 / 统计报表 / 操作日志 / 系统管理（`/system`，仅 `user:manage` 可见）+ AI 抽屉与根因抽屉；2026-12-17 新增监测中心、网络拓扑、巡检计划后共登录 + 10 个业务页面；第二轮续作新增知识库页（`/knowledge`，仅 `dict:manage`），共登录 + 11 个业务页面。
   菜单按后端 `perms` 过滤，路由守卫先拦，`npm run build` 通过并按页拆包。
 - **后端 Redis**：验证码、告警去重、字典/站点/概览缓存（版本号失效）、登录失败限流（5 次锁 15 分钟，返回 429）。
 - **opsllm**：LangChain 原生结构 + LangGraph 三节点根因图 + Redis 结果缓存（只缓存 `mode=llm`）。
@@ -114,6 +125,9 @@ powershell -ExecutionPolicy Bypass -File D:\Paper\netops\scripts\run-fault-tests
 # 问答评估（在 opsllm 目录下；脚本自动清 netops:llm:* 缓存）
 Set-Location D:\Paper\netops\opsllm
 .\.venv\Scripts\python.exe ..\scripts\evaluate-qa.py --out ..\scripts\eval-result.json
+
+# 接口性能基准（自动验证码登录 admin）
+.\.venv\Scripts\python.exe ..\scripts\bench-api.py --out ..\scripts\bench-result.json
 ```
 
 密码统一 `123456`：`admin` / `duty` / `leader` / `engineer` / `manager`（角色与可见菜单见根 README）。
@@ -159,10 +173,10 @@ Set-Location D:\Paper\netops\opsllm
 | `netops\backend\ops\README-redis.md` | 改后端 / 动 Redis / 离线 Maven 构建与补丁流程 |
 | `netops\opsllm\README.md` | 动检索、同义词表、根因图、降级逻辑 |
 | `netops\frontend\opsfrontend\README.md` | 动前端：路由表、权限矩阵、系统管理页、已知后端缺口 |
-| `netops\scripts\` | 仿真、故障测试与问答评估脚本及结果 JSON（`devices.json` 设备清单、`fault-scenarios.json`、`eval-dataset.json`） |
-| `docs1\01~05` | 需求分析、数据库、接口、架构、开发进度与验收（已按 2026-12-17 更新） |
-| `docs1\06-故障测试与模型评估报告.md` | 9 个故障场景结果、14 题问答评估汇总与 RAG/无 RAG 对照 |
-| `docs1\07-知识库构建说明.md` | 语料清单、文档规范、检索/安全流程、维护扩展步骤 |
+| `netops\scripts\` | 仿真、故障测试、问答评估与接口基准脚本及结果 JSON（`devices.json`、`fault-scenarios.json`、`eval-dataset.json`、`bench-result.json`） |
+| `docs1\01~08` | 需求分析、数据库、接口、架构、开发进度与验收、故障/评估与性能报告、知识库构建说明、部署手册（均已按 2026-12-17 两轮续作更新） |
+| `docs1\06-故障测试与模型评估报告.md` | 9 个故障场景结果、14 题问答评估汇总、RAG/无 RAG 对照、核心接口性能基准 |
+| `docs1\07-知识库构建说明.md` | 语料清单、文档规范、检索/安全流程、知识库后台在线维护与扩展 |
 | `docs1\08-部署手册.md` | Windows 本机部署、配置、构建、启停、升级、排错与生产化注意事项 |
 | `netops\frontend\design\` | 设计样张（legacy 探索稿 + newage 暗色玻璃原型），**不进主链路** |
 

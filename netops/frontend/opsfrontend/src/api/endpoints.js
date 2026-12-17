@@ -13,6 +13,7 @@ export const alarmApi = {
   detail: (id) => get('/api/alarms/' + id),
   confirm: (id) => post('/api/alarms/' + id + '/confirm'),
   rca: (id) => post('/api/alarms/' + id + '/rca'),
+  impact: (id) => get('/api/alarms/' + id + '/impact'),
 }
 
 export const ticketApi = {
@@ -111,6 +112,24 @@ export const inspectionApi = {
   create: (body) => post('/api/inspections', body),
   update: (id, body) => put('/api/inspections/' + id, body),
   remove: (id) => del('/api/inspections/' + id),
+  records: (planId) => get('/api/inspections/records', planId ? { planId } : undefined),
+  execute: (id, body) => post('/api/inspections/' + id + '/execute', body),
+}
+
+// 业务通道台账：读取需 device:view，维护需 device:edit
+export const channelApi = {
+  list: () => get('/api/channels'),
+  create: (body) => post('/api/channels', body),
+  update: (id, body) => put('/api/channels/' + id, body),
+  remove: (id) => del('/api/channels/' + id),
+}
+
+// 知识库管理：全部需 dict:manage（管理员）
+export const kbApi = {
+  list: () => get('/api/kb/documents'),
+  detail: (name) => get('/api/kb/documents/' + encodeURIComponent(name)),
+  save: (name, content) => put('/api/kb/documents/' + encodeURIComponent(name), { content }),
+  remove: (name) => del('/api/kb/documents/' + encodeURIComponent(name)),
 }
 
 // 监测中心与拓扑：指标时序、阈值规则、链路质量、拓扑节点

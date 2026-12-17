@@ -2,7 +2,7 @@
 
 给 `netops/backend/ops` 调的三项能力：**规程/手册/案例问答**（/qa）、**告警根因分析**（/rca）与**巡检报告摘要**（/inspection-summary）。
 后端 `AiClient` 只在异常时收敛成 `Optional.empty()` 并退化离线结论 —— 所以本服务的原则是：**宁可降级，也不 500**。
-2026-12-17 新增：**输入安全层**（敏感信息脱敏 + 提示词注入拦截 + 置信度）与巡检摘要服务。
+2026-12-17 新增：**输入安全层**（敏感信息脱敏 + 提示词注入拦截 + 置信度）、巡检摘要服务，以及**知识库文档管理接口**（`/kb/documents`，保存/删除后热重载检索器并清缓存）。
 
 ## 启动
 
@@ -16,10 +16,10 @@ cd D:\Paper\netops\opsllm
 健康检查：`GET http://127.0.0.1:8081/health`
 
 ```json
-{"status":"up","clauses":36,"llm":true,"chat":true,"model":"deepseek-chat","retrieval":"bm25","rca_graph":["select","judge","validate"],"safety":["mask","injection_guard"],"confidence":true,"cache":true}
+{"status":"up","clauses":36,"docs":8,"llm":true,"chat":true,"model":"deepseek-chat","retrieval":"bm25","rca_graph":["select","judge","validate"],"safety":["mask","injection_guard"],"confidence":true,"kb_manage":true,"cache":true}
 ```
 
-`llm=false` 表示没读到 key（走 mock/rule），不是服务挂了；`chat` 表示通用助手对话链是否可用（与 `llm` 同源）；`clauses=36` 为 8 份 Markdown 语料的条款总数（规程 19 + 设备手册 8 + 历史案例 9）。
+`llm=false` 表示没读到 key（走 mock/rule），不是服务挂了；`chat` 表示通用助手对话链是否可用（与 `llm` 同源）；`clauses=36` / `docs=8` 为语料目录的条款总数与文档数（规程 19 + 设备手册 8 + 历史案例 9）；`kb_manage=true` 表示知识库管理接口可用。
 
 ## 配置
 
@@ -49,7 +49,9 @@ app/
   qa.py         QaService：注入检测 -> 脱敏 -> 检索 -> 命中 RAG/未命中 chat，返回 confidence
   rca.py        RcaService：一次 analyze 调整张图
   summary.py    SummaryService：/inspection-summary 依据后端给定巡检数据生成三段式摘要
-  main.py       FastAPI：/health /qa /rca /inspection-summary
+  kb.py         知识库文档管理：文件名白名单、条款校验、写入/删除（移入 data/_trash）
+  cache.py      Redis 最小 RESP 客户端与 clear_prefix（按模式清缓存）
+  main.py       FastAPI：/health /qa /rca /inspection-summary /kb/documents*
 ```
 
 ## 问答（POST /qa）
@@ -110,6 +112,15 @@ START -> select（规则打分：级别权重 + 0.5×链路度数 + 最早告警
 - 评估汇总（`scripts/eval-result.json`）：RAG 10 题来源命中 10/10、引用合法 10/10、关键词覆盖 0.9667 vs 无 RAG 0.3834、平均时延 1059.2ms vs 无 RAG 1448.9ms；chat 2/2、guard 1/1、privacy 1/1；详见 `docs1/06-故障测试与模型评估报告.md`。
 - `/inspection-summary`（经后端 `POST /api/ai/inspection-summary?hours=24`）→ `mode=llm, degraded=false`，耗时约 2.1s。
 
+## 知识库管理接口
+
+- `GET /kb/documents`：列出语料文档摘要（文件名、标题、条款数、大小、更新时间）。
+- `GET /kb/documents/{name}`：返回单篇 Markdown 原文与条款数。
+- `PUT /kb/documents/{name}`：保存或新建文档，请求体 `{"content":"..."}`。文件名须匹配 `^[A-Za-z0-9\u4e00-\u9fff_\-（）()]{1,60}\.md$`；内容规范化换行后至少包含一条「第X条」条款，否则返回中文 400；写入后调用 `qa_service.reload()` 重建 BM25 检索器并清空 `netops:llm:*` 问答缓存。
+- `DELETE /kb/documents/{name}`：不物理删除，移动到 `data/_trash/<YYYYmmddHHMMSS>-<name>` 备份，并同样热重载、清缓存。
+- 后端 `/api/kb/documents*` 为带权限（`dict:manage`）与审计日志（模块 `kb`）的代理入口；前端「知识库」页（`/knowledge`）使用该代理。
+- 说明：Windows 下 `data/regulations` 目录 ACL 可能禁止删除文件（Python `unlink/os.remove` 会静默失败），因此删除统一采用 `os.replace` 移入回收目录；`data/_trash` 为运行期目录，不应纳入提交。
+
 ## 缓存（Redis）
 
 问答与根因结果都缓存在 Redis 里（`app/cache.py`，自写最小 RESP 客户端，不引 redis 包）：
@@ -128,4 +139,4 @@ START -> select（规则打分：级别权重 + 0.5×链路度数 + 最早告警
 - 条款按「第N条」切分，语料文件如果不是这个格式会切不出内容；当前 8 份语料 36 条（规程 19 + 设备手册 8 + 历史案例 9）。
 - 多轮上下文只用于通用对话兜底（`history`）；规程问答仍是按当前问题单轮检索，不把历史揉进 RAG 提示词。
 - 注入检测与脱敏为正则规则实现，无法覆盖所有变体；置信度为基于检索得分的启发式估算，非校准概率。
-- 知识库无后台管理界面，修改语料需改 Markdown 文件并重启服务、清缓存。
+- 知识库已有在线后台管理（增删改、热重载、条款校验、`_trash` 软备份），但没有版本历史/回滚、审批流与并发编辑锁；直接改磁盘文件仍需重启并清缓存。

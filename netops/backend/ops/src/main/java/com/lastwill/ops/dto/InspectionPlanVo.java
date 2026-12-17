@@ -1,6 +1,7 @@
 package com.lastwill.ops.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record InspectionPlanVo(Long id,
                                String planNo,
@@ -11,5 +12,7 @@ public record InspectionPlanVo(Long id,
                                LocalDate nextRunDate,
                                String ownerName,
                                String status,
-                               String remark) {
+                               String remark,
+                               LocalDateTime lastExecuteTime,
+                               String lastResult) {
 }

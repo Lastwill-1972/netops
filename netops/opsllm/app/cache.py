@@ -63,6 +63,17 @@ class RedisCache:
     def delete(self, key: str) -> None:
         self._cmd("DEL", key)
 
+    def clear_prefix(self, pattern: str) -> None:
+        """清指定前缀的缓存；用 Lua 一步完成 KEYS+DEL，避免逐键往返。"""
+        script = (
+            "local ks=redis.call('KEYS',ARGV[1]); "
+            "if #ks==0 then return 0 end; "
+            "for i=1,#ks,500 do "
+            "redis.call('DEL',unpack(ks,i,math.min(i+499,#ks))) end; "
+            "return #ks"
+        )
+        self._cmd("EVAL", script, "0", pattern)
+
     def ping(self) -> bool:
         return self._cmd("PING") == "PONG"
 
